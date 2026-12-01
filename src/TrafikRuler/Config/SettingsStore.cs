@@ -8,6 +8,7 @@ namespace TrafikRuler.Config;
 public sealed class AppSettings
 {
     public List<Rule> Rules { get; set; } = new();
+    public Rule DefaultRule { get; set; } = new() { IsDefault = true, Enabled = false, KillSwitch = true };
 
     /// <summary>Не перенаправлять трафик в локальные подсети исходного адаптера (принтеры, NAS, роутер).</summary>
     public bool ExcludeLocalNetworks { get; set; } = true;

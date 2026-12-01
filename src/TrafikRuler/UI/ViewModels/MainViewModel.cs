@@ -359,17 +359,22 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
             return;
         lock (_engine.Settings)
         {
-            int idx = _engine.Settings.Rules.FindIndex(r => r.Id == card.Id);
-            if (idx >= 0)
-                _engine.Settings.Rules[idx] = result;
+            if (result.IsDefault)
+                _engine.Settings.DefaultRule = result;
+            else
+            {
+                int idx = _engine.Settings.Rules.FindIndex(r => r.Id == card.Id);
+                if (idx >= 0)
+                    _engine.Settings.Rules[idx] = result;
+            }
         }
-        Logger.Write(Loc.T("LogRuleChanged", result.ProgramPath, result.AdapterName));
+        Logger.Write(Loc.T("LogRuleChanged", result.IsDefault ? result.DisplayName : result.ProgramPath, result.AdapterName));
         _engine.SaveAndApply();
     }
 
     private void DeleteRule(RuleCardViewModel? card)
     {
-        if (card == null)
+        if (card == null || card.Rule.IsDefault)
             return;
         if (Confirm != null && !Confirm(Loc.T("ConfirmDeleteTitle"),
                 Loc.T("ConfirmDeleteText", card.Name), Loc.T("Delete")))

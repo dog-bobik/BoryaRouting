@@ -25,6 +25,12 @@ internal partial class RuleWindow : Window
         _rule = rule;
 
         Title = Loc.T(isNew ? "RuleNewTitle" : "RuleEditTitle");
+        if (rule.IsDefault)
+        {
+            Title = rule.DisplayName;
+            ProgramFields.Visibility = Visibility.Collapsed;
+            DefaultIntro.Visibility = Visibility.Visible;
+        }
         Heading.Text = Title;
         SaveButton.Content = Loc.T(isNew ? "Add" : "Save");
 
@@ -50,7 +56,7 @@ internal partial class RuleWindow : Window
         ByName.IsChecked = rule.ProgramPath.Length > 0 && rule.MatchesByNameOnly;
         _syncing = false;
         KillSwitch.IsChecked = rule.KillSwitch;
-        EnabledToggle.IsChecked = rule.Enabled;
+        EnabledToggle.IsChecked = rule.Enabled || (rule.IsDefault && rule.AdapterId.Length == 0);
         UpdateProgramPreview();
         UpdateHint();
     }
@@ -152,13 +158,13 @@ internal partial class RuleWindow : Window
     private void OnSave(object sender, RoutedEventArgs e)
     {
         string path = PathBox.Text.Trim().Trim('"');
-        if (path.Length == 0)
+        if (!_rule.IsDefault && path.Length == 0)
         {
             ConfirmWindow.Info(this, Loc.T("ProgramNotSelected"), Loc.T("NoProgramText"));
             return;
         }
         bool byName = ByName.IsChecked == true || path.IndexOfAny(['\\', '/']) < 0;
-        if (!byName && !File.Exists(path)
+        if (!_rule.IsDefault && !byName && !File.Exists(path)
             && !ConfirmWindow.Ask(this, Loc.T("FileNotFoundTitle"), Loc.T("FileNotFoundText", path), Loc.T("Save")))
             return;
         if (AdapterList.SelectedItem is not AdapterOption option)
@@ -167,7 +173,8 @@ internal partial class RuleWindow : Window
             return;
         }
 
-        _rule.ProgramPath = byName ? Path.GetFileName(path) : path;
+        if (!_rule.IsDefault)
+            _rule.ProgramPath = byName ? Path.GetFileName(path) : path;
         _rule.AdapterId = option.Info.Id;
         _rule.AdapterName = option.Info.Name;
         _rule.KillSwitch = KillSwitch.IsChecked == true;

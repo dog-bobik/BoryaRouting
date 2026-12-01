@@ -103,7 +103,7 @@
 
                     <!-- Переключатель и меню -->
                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled}"
+                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanToggle}"
                                   ToolTip="{l:Tr RuleToggleTip}" />
                         <Button Style="{StaticResource Btn.Icon}" Content="&#xE712;" Margin="10,0,0,0" ToolTip="{l:Tr More}"
                                 Click="OnMoreClick" />

@@ -50,56 +50,61 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="28,4,28,22">
             <TextBlock x:Name="Heading" Text="{l:Tr RuleNewTitle}" Style="{StaticResource Text.Subtitle}" />
-            <TextBlock Text="{l:Tr RuleIntro}"
+            <TextBlock x:Name="DefaultIntro" Text="{l:Tr DefaultRuleIntro}" Visibility="Collapsed"
                        Style="{StaticResource Text.Caption}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
+            <StackPanel x:Name="ProgramFields">
+                <TextBlock Text="{l:Tr RuleIntro}"
+                           Style="{StaticResource Text.Caption}" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0" />
 
-            <!-- Программа -->
-            <TextBlock Text="{l:Tr ProgramSection}" Style="{StaticResource Text.Section}" Margin="2,22,0,8" />
-            <Border Style="{StaticResource Card}" Padding="14,12">
-                <Grid>
+                <!-- Программа -->
+                <TextBlock Text="{l:Tr ProgramSection}" Style="{StaticResource Text.Section}" Margin="2,22,0,8" />
+                <Border Style="{StaticResource Card}" Padding="14,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Width="40" Height="40" CornerRadius="8" Margin="0,0,14,0" Background="{DynamicResource Subtle.BgHover}">
+                            <Grid>
+                                <Image x:Name="ProgramIcon" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality" />
+                                <TextBlock x:Name="ProgramGlyph" Style="{StaticResource Icon}" Text="&#xE737;" FontSize="18"
+                                           HorizontalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" />
+                            </Grid>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="ProgramName" Text="{l:Tr ProgramNotSelected}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="ProgramDetail" Text="{l:Tr ProgramPickHint}"
+                                       Style="{StaticResource Text.Caption}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Grid Margin="0,10,0,0">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="40" Height="40" CornerRadius="8" Margin="0,0,14,0" Background="{DynamicResource Subtle.BgHover}">
-                        <Grid>
-                            <Image x:Name="ProgramIcon" Width="32" Height="32" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <TextBlock x:Name="ProgramGlyph" Style="{StaticResource Icon}" Text="&#xE737;" FontSize="18"
-                                       HorizontalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" />
-                        </Grid>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock x:Name="ProgramName" Text="{l:Tr ProgramNotSelected}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <TextBlock x:Name="ProgramDetail" Text="{l:Tr ProgramPickHint}"
-                                   Style="{StaticResource Text.Caption}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
+                    <TextBox x:Name="PathBox" Tag="{l:Tr PathPlaceholder}" TextChanged="OnPathChanged" />
+                    <Button Grid.Column="1" Margin="8,0,0,0" Click="OnPickRunning" ToolTip="{l:Tr PickRunningTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7C4;" FontSize="14" />
+                            <TextBlock Text="{l:Tr Running}" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="2" Margin="8,0,0,0" Click="OnBrowse" ToolTip="{l:Tr BrowseTip}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="14" />
+                            <TextBlock Text="{l:Tr Browse}" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
-            </Border>
+                <CheckBox x:Name="ByName" Style="{StaticResource ToggleSwitch}" Margin="0,12,0,0"
+                          Checked="OnByNameChanged" Unchecked="OnByNameChanged">
+                    <TextBlock Text="{l:Tr ByNameToggle}" FontSize="13" />
+                </CheckBox>
 
-            <Grid Margin="0,10,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="PathBox" Tag="{l:Tr PathPlaceholder}" TextChanged="OnPathChanged" />
-                <Button Grid.Column="1" Margin="8,0,0,0" Click="OnPickRunning" ToolTip="{l:Tr PickRunningTip}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE7C4;" FontSize="14" />
-                        <TextBlock Text="{l:Tr Running}" Margin="8,0,0,0" />
-                    </StackPanel>
-                </Button>
-                <Button Grid.Column="2" Margin="8,0,0,0" Click="OnBrowse" ToolTip="{l:Tr BrowseTip}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="14" />
-                        <TextBlock Text="{l:Tr Browse}" Margin="8,0,0,0" />
-                    </StackPanel>
-                </Button>
-            </Grid>
-            <CheckBox x:Name="ByName" Style="{StaticResource ToggleSwitch}" Margin="0,12,0,0"
-                      Checked="OnByNameChanged" Unchecked="OnByNameChanged">
-                <TextBlock Text="{l:Tr ByNameToggle}" FontSize="13" />
-            </CheckBox>
+            </StackPanel>
 
             <!-- Адаптер -->
             <TextBlock Text="{l:Tr SendVia}" Style="{StaticResource Text.Section}" Margin="2,24,0,8" />

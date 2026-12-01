@@ -49,18 +49,15 @@ internal sealed class PacketProcessor
 
     private static bool TryRevalidate(FlowEntry e, RoutingSnapshot snap)
     {
-        foreach (var r in snap.Rules)
-        {
-            if (r.Rule.Id != e.Rule?.Rule.Id || r.State != RuleState.Active || r.Target == null)
-                continue;
-            UInt128? local = e.IsV6 ? r.Target.IPv6 : r.Target.IPv4;
-            if (r.Target.IfIndex != e.TargetIfIdx || local != e.NatLocal)
-                return false;
-            e.Rule = r;
-            Volatile.Write(ref e.Generation, snap.Generation);
-            return true;
-        }
-        return false;
+        var r = snap.Match(e.ImagePath);
+        if (r == null || r.Rule.Id != e.Rule?.Rule.Id || r.State != RuleState.Active || r.Target == null)
+            return false;
+        UInt128? local = e.IsV6 ? r.Target.IPv6 : r.Target.IPv4;
+        if (r.Target.IfIndex != e.TargetIfIdx || local != e.NatLocal)
+            return false;
+        e.Rule = r;
+        Volatile.Write(ref e.Generation, snap.Generation);
+        return true;
     }
 
     /// <summary>
@@ -87,6 +84,9 @@ internal sealed class PacketProcessor
         {
             // Не первый фрагмент: портов нет, ищем поток по идентификатору фрагмента.
             var frag = Table.FindFragment(new FragmentKey(info.Protocol, info.Src, info.Dst, info.FragmentId));
+            if (snap.DefaultRule is { State: RuleState.Active or RuleState.Blocking }
+                && (frag == null || frag.Generation != snap.Generation))
+                return IsSpecialDestination(info.Dst);
             if (frag == null || frag.Action != FlowAction.Nat)
                 return frag?.Action != FlowAction.Block;
             ApplyNatOutbound(span, ref info, ref addr, frag);
@@ -114,18 +114,18 @@ internal sealed class PacketProcessor
             entry = Decide(info, addr, snap, now);
 
         Volatile.Write(ref entry.LastSeen, now);
+        if (info.IsFragment && (entry.Action == FlowAction.Nat || snap.DefaultRule != null))
+            Table.RememberFragment(new FragmentKey(info.Protocol, info.Src, info.Dst, info.FragmentId), entry);
         switch (entry.Action)
         {
             case FlowAction.Nat:
-                if (info.IsFragment)
-                    Table.RememberFragment(new FragmentKey(info.Protocol, info.Src, info.Dst, info.FragmentId), entry);
                 ApplyNatOutbound(span, ref info, ref addr, entry);
                 return true;
 
             case FlowAction.Block:
                 if (entry.Rule != null)
                     Interlocked.Increment(ref entry.Rule.Stats.PacketsBlocked);
-                if (info.IsTcp)
+                if (info.IsTcp && entry.Rule != null)
                     RejectTcp(span, info, addr, injector, scratch, natEntry: null, remoteRst: !info.IsSynOnly);
                 return false;
 
@@ -155,14 +155,23 @@ internal sealed class PacketProcessor
             return Pass();
 
         uint? pid = _resolver.ResolvePid(info.Protocol, info.SrcPort);
-        if (pid == null)
+        string? imagePath = pid.HasValue ? _resolver.GetImagePath(pid.Value) : null;
+        if (string.IsNullOrEmpty(imagePath))
         {
+            if (snap.DefaultRule is { State: RuleState.Active or RuleState.Blocking })
+                return Table.Put(new FlowEntry
+                {
+                    Key = key, Action = FlowAction.Block, Generation = snap.Generation,
+                    IsV6 = isV6, LastSeen = now, RecheckAt = now + 100,
+                });
+            if (pid.HasValue)
+                return Pass();
             // Владелец порта пока неизвестен (событие сокета ещё не дошло). Пропускаем пакет, а решение
             // принимаем заново через секунду: TCP повторит SYN, UDP пришлёт следующий пакет.
             return Pass(recheckAt: now + 1000);
         }
 
-        var rule = snap.Match(_resolver.GetImagePath(pid.Value));
+        var rule = snap.Match(imagePath);
         if (rule == null)
             return Pass();
 
@@ -205,6 +214,7 @@ internal sealed class PacketProcessor
             Generation = snap.Generation,
             Rule = rule,
             IsV6 = info.IsV6,
+            ImagePath = imagePath,
             OrigLocal = info.Src,
             OrigIfIdx = addr.IfIdx,
             OrigSubIfIdx = addr.SubIfIdx,

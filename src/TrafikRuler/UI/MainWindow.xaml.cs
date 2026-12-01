@@ -78,10 +78,14 @@ internal partial class MainWindow : Window
             Placement = PlacementMode.Bottom,
         };
         menu.Items.Add(MenuItem(Loc.T("Edit"), Glyphs.Edit, () => _vm.EditRuleCommand.Execute(card)));
-        menu.Items.Add(MenuItem(Loc.T(card.IsEnabled ? "TurnOff" : "TurnOn"), card.IsEnabled ? Glyphs.Pause : Glyphs.Play,
-            () => card.IsEnabled = !card.IsEnabled));
-        menu.Items.Add(new Separator());
-        menu.Items.Add(MenuItem(Loc.T("Delete"), Glyphs.Delete, () => _vm.DeleteRuleCommand.Execute(card)));
+        if (card.CanToggle)
+            menu.Items.Add(MenuItem(Loc.T(card.IsEnabled ? "TurnOff" : "TurnOn"), card.IsEnabled ? Glyphs.Pause : Glyphs.Play,
+                () => card.IsEnabled = !card.IsEnabled));
+        if (!card.Rule.IsDefault)
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MenuItem(Loc.T("Delete"), Glyphs.Delete, () => _vm.DeleteRuleCommand.Execute(card)));
+        }
         menu.IsOpen = true;
     }
 

@@ -32,14 +32,15 @@ internal sealed class RuleCardViewModel : ObservableObject
     public ImageSource? Icon { get; private set; }
     public bool HasIcon => Icon != null;
     public string Name => _view.Rule.DisplayName;
-    public string PathText => _view.Rule.MatchesByNameOnly ? Loc.T("AnyFolder", _view.Rule.ProgramPath) : _view.Rule.ProgramPath;
+    public bool CanToggle => !Rule.IsDefault || Rule.AdapterId.Length > 0;
+    public string PathText => Rule.IsDefault ? Loc.T("DefaultRuleIntro") : _view.Rule.MatchesByNameOnly ? Loc.T("AnyFolder", _view.Rule.ProgramPath) : _view.Rule.ProgramPath;
 
     public bool IsEnabled
     {
         get => _view.Rule.Enabled;
         set
         {
-            if (_view.Rule.Enabled == value)
+            if (!CanToggle || _view.Rule.Enabled == value)
                 return;
             _view.Rule.Enabled = value;
             OnPropertyChanged();
@@ -83,6 +84,7 @@ internal sealed class RuleCardViewModel : ObservableObject
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(PathText));
         OnPropertyChanged(nameof(IsEnabled));
+        OnPropertyChanged(nameof(CanToggle));
 
         var target = view.Target;
         if (target != null)
@@ -90,6 +92,11 @@ internal sealed class RuleCardViewModel : ObservableObject
             string ip = target.IPv4 is { } a ? Addr.Format(a) : Loc.T("NoIPv4");
             AdapterText = $"{target.Name} · {ip}";
             AdapterGlyph = Glyphs.ForAdapter(target.Kind);
+        }
+        else if (!CanToggle)
+        {
+            AdapterText = Loc.T("DefaultAdapterNotSet");
+            AdapterGlyph = Glyphs.Globe;
         }
         else
         {

@@ -1,4 +1,7 @@
 {
+  "DefaultRuleName": "All other apps",
+  "DefaultRuleIntro": "Applies to apps without an enabled individual rule.",
+  "DefaultAdapterNotSet": "Choose an adapter via Edit",
   // Main window
   "MainTitle": "Traffic routing",
   "Settings": "Settings",

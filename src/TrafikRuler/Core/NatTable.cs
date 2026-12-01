@@ -26,6 +26,7 @@ internal sealed class FlowEntry
     public bool IsV6 { get; init; }
 
     // Только для Nat
+    public string? ImagePath { get; init; }
     public UInt128 OrigLocal { get; init; }
     public uint OrigIfIdx { get; init; }
     public uint OrigSubIfIdx { get; init; }

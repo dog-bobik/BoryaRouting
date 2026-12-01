@@ -1,4 +1,5 @@
 using System.IO;
+using TrafikRuler.Localization;
 namespace TrafikRuler.Core;
 
 /// <summary>Правило, которое хранится в настройках.</summary>
@@ -23,7 +24,10 @@ public sealed class Rule
 
     public bool Enabled { get; set; } = true;
 
-    public string DisplayName => Path.GetFileName(ProgramPath) is { Length: > 0 } n ? n : ProgramPath;
+    public bool IsDefault { get; init; }
+    public string DisplayName => IsDefault
+        ? Loc.T("DefaultRuleName")
+        : (Path.GetFileName(ProgramPath) is { Length: > 0 } name ? name : ProgramPath);
 
     public bool MatchesByNameOnly => ProgramPath.IndexOfAny(['\\', '/']) < 0;
 
@@ -81,12 +85,14 @@ internal sealed class RoutingSnapshot
     public IReadOnlyList<ActiveRule> Rules { get; }
     public IReadOnlyDictionary<uint, AdapterInfo> AdaptersByIfIndex { get; }
     public bool ExcludeLocalNetworks { get; }
+    public ActiveRule? DefaultRule { get; }
     public int Generation { get; }
 
     public RoutingSnapshot(IReadOnlyList<ActiveRule> rules, IReadOnlyDictionary<uint, AdapterInfo> adapters,
         bool excludeLocalNetworks, int generation)
     {
         Rules = rules;
+        DefaultRule = rules.FirstOrDefault(r => r.Rule.IsDefault);
         AdaptersByIfIndex = adapters;
         ExcludeLocalNetworks = excludeLocalNetworks;
         Generation = generation;
@@ -103,12 +109,12 @@ internal sealed class RoutingSnapshot
         ActiveRule? byName = null;
         foreach (var r in Rules)
         {
-            if (!r.Rule.Matches(imagePath))
+            if (r.Rule.IsDefault || !r.Rule.Matches(imagePath))
                 continue;
             if (!r.Rule.MatchesByNameOnly)
                 return r;
             byName ??= r;
         }
-        return byName;
+        return byName ?? DefaultRule;
     }
 }

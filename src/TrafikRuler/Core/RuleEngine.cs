@@ -116,12 +116,13 @@ internal sealed class RuleEngine : IDisposable
         var active = new List<ActiveRule>();
         List<Rule> rules;
         lock (Settings)
-            rules = Settings.Rules.ToList();
+            rules = [.. Settings.Rules, Settings.DefaultRule];
         foreach (var rule in rules)
         {
             var target = adapters.FirstOrDefault(a => a.Id == rule.AdapterId);
             RuleState state;
-            if (!rule.Enabled || Settings.Paused || string.IsNullOrWhiteSpace(rule.ProgramPath))
+            if (!rule.Enabled || Settings.Paused || (rule.IsDefault
+                ? string.IsNullOrEmpty(rule.AdapterId) : string.IsNullOrWhiteSpace(rule.ProgramPath)))
                 state = RuleState.Disabled;
             else if (target is { IsUsable: true })
                 state = RuleState.Active;
@@ -233,7 +234,13 @@ internal sealed class RuleEngine : IDisposable
     }
 
     /// <summary>PID запущенных процессов, которые подпадают под правило.</summary>
-    public List<uint> FindProcesses(Rule rule) => _resolver.FindProcesses(rule.Matches);
+    public List<uint> FindProcesses(Rule rule)
+    {
+        var snapshot = _snapshot;
+        return rule.IsDefault
+            ? _resolver.FindProcesses(path => snapshot.Match(path)?.Rule.Id == rule.Id)
+            : _resolver.FindProcesses(rule.Matches);
+    }
 
     public void PruneCaches() => _resolver.Prune();
 

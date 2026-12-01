@@ -102,6 +102,59 @@ public class PacketProcessorTests
         return info;
     }
 
+    private List<FlowEntry> ApplyDefault(RuleState state, params Rule[] individualRules)
+    {
+        var eth = Ethernet;
+        var wifi = Wifi();
+        var rules = individualRules.Select(rule => new ActiveRule
+        {
+            Rule = rule, State = RuleState.Active, Target = wifi, Stats = new RuleStats(),
+        }).ToList();
+        rules.Add(new ActiveRule
+        {
+            Rule = new Rule { IsDefault = true }, State = state,
+            Target = state == RuleState.Active ? eth : null, Stats = new RuleStats(),
+        });
+        return _processor.ApplySnapshot(new RoutingSnapshot(rules,
+            new Dictionary<uint, AdapterInfo> { [EthIf] = eth, [WifiIf] = wifi }, true, ++_generation));
+    }
+
+    [Fact]
+    public void DefaultRuleRoutesUnmatchedAppsAndPreservesIndividualRules()
+    {
+        ApplyDefault(RuleState.Active, _rule);
+
+        var unmatched = Tcp(WifiIp, 50100, Server, 443, TcpFlags.Syn);
+        Assert.True(Out(unmatched, out var common, WifiIf));
+        Assert.Equal(EthIf, common.IfIdx);
+        Assert.Equal(A(EthIp), Parse(unmatched).Src);
+
+        var individual = Tcp(EthIp, 50000, Server, 443, TcpFlags.Syn);
+        Assert.True(Out(individual, out var specific));
+        Assert.Equal(WifiIf, specific.IfIdx);
+        Assert.Equal(A(WifiIp), Parse(individual).Src);
+    }
+
+    [Fact]
+    public void DefaultRuleDoesNotPassUnknownOwnersOrUseAnotherAdapterWhenBlocking()
+    {
+        ApplyDefault(RuleState.Blocking, _rule);
+
+        Assert.False(Out(Tcp(WifiIp, 50100, Server, 443, TcpFlags.Syn), out _, WifiIf));
+        Assert.False(Out(Tcp(WifiIp, 50200, Server, 443, TcpFlags.Syn), out _, WifiIf));
+        Assert.True(Out(Tcp(EthIp, 50000, Server, 443, TcpFlags.Syn), out var specific));
+        Assert.Equal(WifiIf, specific.IfIdx);
+    }
+
+    [Fact]
+    public void AddingIndividualRuleInvalidatesAlreadyTranslatedDefaultFlow()
+    {
+        ApplyDefault(RuleState.Active);
+        Assert.True(Out(Tcp(WifiIp, 50000, Server, 443, TcpFlags.Syn), out _, WifiIf));
+
+        Assert.Single(ApplyDefault(RuleState.Active, _rule));
+    }
+
     [Fact]
     public void NewTcpConnection_IsTranslatedBothWays()
     {
