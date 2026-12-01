@@ -31,14 +31,14 @@ Works on apps that are **already running**. No restarts, no DLL injection, no pr
 
 ## New in this edition
 
-**TrafikRuler Default Adapter** extends [the original TrafikRuler](https://github.com/li4inka/trafik-ruler) with one built-in **All other apps** rule. Enabled per-app rules take priority. Unmatched apps use the adapter chosen in the built-in rule.
+**TrafikRuler Default Adapter** extends [the original TrafikRuler](https://github.com/li4inka/trafik-ruler) with one built-in **System traffic** rule. Enabled per-app rules take priority. Unmatched apps use the adapter chosen in the built-in rule.
 
 | Rule | Network adapter |
 | --- | --- |
 | Browser | Wi-Fi |
-| All other apps | Ethernet |
+| System traffic | Ethernet |
 
-1. Open **All other apps → … → Edit**, choose **Ethernet**, and save. This card starts disabled until configured.
+1. Open **System traffic → … → Edit**, choose **Ethernet**, and save. This card starts disabled until configured.
 2. Add an individual rule for your browser and choose **Wi-Fi**.
 3. Keep the kill switch enabled if you want affected apps to lose connectivity when their selected adapter disappears. Changing a rule can reconnect existing sessions.
 

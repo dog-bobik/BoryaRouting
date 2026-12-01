@@ -1,5 +1,5 @@
 {
-  "DefaultRuleName": "All other apps",
+  "DefaultRuleName": "System traffic",
   "DefaultRuleIntro": "Applies to apps without an enabled individual rule.",
   "DefaultAdapterNotSet": "Choose an adapter via Edit",
   // Main window

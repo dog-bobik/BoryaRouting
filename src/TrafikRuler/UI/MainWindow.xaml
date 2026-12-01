@@ -36,81 +36,88 @@
 
         <!-- Карточка правила -->
         <DataTemplate x:Key="RuleCard">
-            <Border x:Name="Card" Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,14,12,14"
-                    Background="{DynamicResource Card.Bg}" MouseLeftButtonDown="OnCardMouseDown">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" MinWidth="200" />
-                        <ColumnDefinition Width="260" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+            <StackPanel>
+                <Border x:Name="Card" Style="{StaticResource Card}" Margin="0,0,0,8" Padding="16,14,12,14"
+                        Background="{DynamicResource Card.Bg}" MouseLeftButtonDown="OnCardMouseDown">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MinWidth="200" />
+                            <ColumnDefinition Width="260" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                    <!-- Иконка программы -->
-                    <Border Width="48" Height="48" CornerRadius="10" Margin="0,0,16,0" VerticalAlignment="Center"
-                            Background="{DynamicResource Subtle.BgHover}">
-                        <Grid>
-                            <Image x:Name="AppIcon" Source="{Binding Icon}" Width="32" Height="32"
-                                   RenderOptions.BitmapScalingMode="HighQuality" />
-                            <TextBlock x:Name="FallbackIcon" Style="{StaticResource Icon}" Text="&#xE737;" FontSize="22"
-                                       HorizontalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" Visibility="Collapsed" />
-                        </Grid>
-                    </Border>
+                        <!-- Иконка программы -->
+                        <Border Width="48" Height="48" CornerRadius="10" Margin="0,0,16,0" VerticalAlignment="Center"
+                                Background="{DynamicResource Subtle.BgHover}">
+                            <Grid>
+                                <Image x:Name="AppIcon" Source="{Binding Icon}" Width="32" Height="32"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                <TextBlock x:Name="FallbackIcon" Style="{StaticResource Icon}" Text="&#xE737;" FontSize="22"
+                                           HorizontalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
 
-                    <!-- Название, маршрут, счётчики -->
-                    <StackPanel x:Name="Info" Grid.Column="1" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Name}" Style="{StaticResource Text.BodyStrong}" FontSize="15"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding PathText}" />
-                            <Border x:Name="Badge" CornerRadius="10" Padding="8,2,10,3" Margin="10,0,0,0" VerticalAlignment="Center"
-                                    Background="{DynamicResource State.OffBg}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse x:Name="BadgeDot" Width="6" Height="6" Margin="0,1,6,0" VerticalAlignment="Center"
-                                             Fill="{DynamicResource State.Off}" />
-                                    <TextBlock x:Name="BadgeText" Text="{Binding StateText}" FontSize="12" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource State.Off}" />
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                            <TextBlock Style="{StaticResource Icon}" Text="&#xE72A;" FontSize="10" Margin="0,1,8,0"
-                                       Foreground="{DynamicResource Text.Tertiary}" />
-                            <TextBlock Style="{StaticResource Icon}" Text="{Binding AdapterGlyph}" FontSize="14" Margin="0,0,7,0"
-                                       Foreground="{DynamicResource Accent.Text}" />
-                            <TextBlock Text="{Binding AdapterText}" FontSize="13" Foreground="{DynamicResource Text.Primary}"
+                        <!-- Название, маршрут, счётчики -->
+                        <StackPanel x:Name="Info" Grid.Column="1" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Name}" Style="{StaticResource Text.BodyStrong}" FontSize="15"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding PathText}" />
+                                <Border x:Name="Badge" CornerRadius="10" Padding="8,2,10,3" Margin="10,0,0,0" VerticalAlignment="Center"
+                                        Background="{DynamicResource State.OffBg}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse x:Name="BadgeDot" Width="6" Height="6" Margin="0,1,6,0" VerticalAlignment="Center"
+                                                 Fill="{DynamicResource State.Off}" />
+                                        <TextBlock x:Name="BadgeText" Text="{Binding StateText}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource State.Off}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE72A;" FontSize="10" Margin="0,1,8,0"
+                                           Foreground="{DynamicResource Text.Tertiary}" />
+                                <TextBlock Style="{StaticResource Icon}" Text="{Binding AdapterGlyph}" FontSize="14" Margin="0,0,7,0"
+                                           Foreground="{DynamicResource Accent.Text}" />
+                                <TextBlock Text="{Binding AdapterText}" FontSize="13" Foreground="{DynamicResource Text.Primary}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding StatsText}" Style="{StaticResource Text.Caption}" Margin="0,7,0,0"
                                        TextTrimming="CharacterEllipsis" />
                         </StackPanel>
-                        <TextBlock Text="{Binding StatsText}" Style="{StaticResource Text.Caption}" Margin="0,7,0,0"
-                                   TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
 
-                    <!-- График скорости -->
-                    <Grid x:Name="Graph" Grid.Column="2" Margin="20,0,16,0" VerticalAlignment="Center">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="46" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <c:Sparkline Primary="{Binding DownHistory}" Secondary="{Binding UpHistory}"
-                                     PrimaryBrush="{DynamicResource Graph.Down}" SecondaryBrush="{DynamicResource Graph.Up}"
-                                     GridBrush="{DynamicResource Divider}" />
-                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0">
-                            <TextBlock Text="↓" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Graph.Down}" />
-                            <TextBlock Text="{Binding DownSpeed}" Style="{StaticResource Text.Caption}" Margin="4,0,14,0" />
-                            <TextBlock Text="↑" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Graph.Up}" />
-                            <TextBlock Text="{Binding UpSpeed}" Style="{StaticResource Text.Caption}" Margin="4,0,0,0" />
+                        <!-- График скорости -->
+                        <Grid x:Name="Graph" Grid.Column="2" Margin="20,0,16,0" VerticalAlignment="Center">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="46" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <c:Sparkline Primary="{Binding DownHistory}" Secondary="{Binding UpHistory}"
+                                         PrimaryBrush="{DynamicResource Graph.Down}" SecondaryBrush="{DynamicResource Graph.Up}"
+                                         GridBrush="{DynamicResource Divider}" />
+                            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0">
+                                <TextBlock Text="↓" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Graph.Down}" />
+                                <TextBlock Text="{Binding DownSpeed}" Style="{StaticResource Text.Caption}" Margin="4,0,14,0" />
+                                <TextBlock Text="↑" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource Graph.Up}" />
+                                <TextBlock Text="{Binding UpSpeed}" Style="{StaticResource Text.Caption}" Margin="4,0,0,0" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Переключатель и меню -->
+                        <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanToggle}"
+                                      ToolTip="{l:Tr RuleToggleTip}" />
+                            <Button Style="{StaticResource Btn.Icon}" Content="&#xE712;" Margin="10,0,0,0" ToolTip="{l:Tr More}"
+                                    Click="OnMoreClick" />
                         </StackPanel>
                     </Grid>
-
-                    <!-- Переключатель и меню -->
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                        <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanToggle}"
-                                  ToolTip="{l:Tr RuleToggleTip}" />
-                        <Button Style="{StaticResource Btn.Icon}" Content="&#xE712;" Margin="10,0,0,0" ToolTip="{l:Tr More}"
-                                Click="OnMoreClick" />
-                    </StackPanel>
-                </Grid>
-            </Border>
+                </Border>
+                <Border x:Name="SystemRuleDivider" Height="1" Margin="0,4,0,12"
+                        Background="{DynamicResource Divider}" Visibility="Collapsed" />
+            </StackPanel>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Rule.IsDefault}" Value="True">
+                    <Setter TargetName="SystemRuleDivider" Property="Visibility" Value="Visible" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding HasIcon}" Value="False">
                     <Setter TargetName="FallbackIcon" Property="Visibility" Value="Visible" />
                 </DataTrigger>

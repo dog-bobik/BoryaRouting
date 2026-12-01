@@ -116,7 +116,7 @@ internal sealed class RuleEngine : IDisposable
         var active = new List<ActiveRule>();
         List<Rule> rules;
         lock (Settings)
-            rules = [.. Settings.Rules, Settings.DefaultRule];
+            rules = [Settings.DefaultRule, .. Settings.Rules];
         foreach (var rule in rules)
         {
             var target = adapters.FirstOrDefault(a => a.Id == rule.AdapterId);
