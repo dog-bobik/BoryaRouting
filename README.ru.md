@@ -2,21 +2,21 @@
 
 <img src="docs/assets/logo.png" width="128" alt="Логотип TrafikRuler">
 
-# TrafikRuler
+# TrafikRuler Default Adapter
 
 **Маршрутизация трафика по программам для Windows. Выбрали программу, выбрали адаптер — готово.**
 
 Одна программа идёт через Wi‑Fi, другая через Ethernet, третья через VPN или LTE-модем.
 Работает с **уже запущенными** программами: без перезапуска, без внедрения DLL, без прокси.
 
-[![Build](https://img.shields.io/github/actions/workflow/status/li4inka/trafik-ruler/ci.yml?branch=main&label=build&logo=github)](https://github.com/li4inka/trafik-ruler/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/li4inka/trafik-ruler?logo=github&color=2ea44f)](https://github.com/li4inka/trafik-ruler/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/li4inka/trafik-ruler/total?color=2ea44f)](https://github.com/li4inka/trafik-ruler/releases)
-[![License: GPL-3.0](https://img.shields.io/github/license/li4inka/trafik-ruler?color=blue)](LICENSE)
+[![Build](https://img.shields.io/github/actions/workflow/status/dog-bobik/trafik-ruler/ci.yml?branch=main&label=build&logo=github)](https://github.com/dog-bobik/trafik-ruler/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dog-bobik/trafik-ruler?logo=github&color=2ea44f)](https://github.com/dog-bobik/trafik-ruler/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/dog-bobik/trafik-ruler/total?color=2ea44f)](https://github.com/dog-bobik/trafik-ruler/releases)
+[![License: GPL-3.0](https://img.shields.io/github/license/dog-bobik/trafik-ruler?color=blue)](LICENSE)
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)](#требования)
 [![.NET 8](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/8.0)
 
-[**Скачать**](https://github.com/li4inka/trafik-ruler/releases/latest) ·
+[**Скачать**](https://github.com/dog-bobik/trafik-ruler/releases/latest) ·
 [Как это работает](#как-это-работает) ·
 [Вопросы и ответы](#вопросы-и-ответы) ·
 [Сборка из исходников](#сборка-из-исходников) ·
@@ -28,6 +28,27 @@
 </picture>
 
 </div>
+
+## Что добавлено в этой версии
+
+**TrafikRuler Default Adapter** дополняет [оригинальный TrafikRuler](https://github.com/li4inka/trafik-ruler) одним встроенным правилом **«Все остальные приложения»**. Индивидуальные правила имеют приоритет. Программы без включённого индивидуального правила используют адаптер из общей карточки.
+
+| Правило | Сетевой адаптер |
+| --- | --- |
+| Браузер | Wi-Fi |
+| Все остальные приложения | Ethernet |
+
+1. Откройте **«Все остальные приложения» → «…» → «Изменить»**, выберите **Ethernet** и сохраните. До настройки карточка выключена.
+2. Создайте индивидуальное правило для браузера и выберите **Wi-Fi**.
+3. Оставьте Kill Switch включённым, если при пропаже выбранного адаптера приложения должны терять связь. При смене правила текущие соединения могут переподключиться.
+
+Общее правило действует на маршрутизируемый TCP/UDP, пока запущен TrafikRuler. Настройка исключения локальной сети продолжает действовать. Пауза или выход возвращает обычную маршрутизацию Windows. DNS-запросы службы Windows DNS Client принадлежат системной службе и могут идти по другому правилу, чем запрашивающее приложение.
+
+### Обновление с оригинальной версии
+
+Закройте TrafikRuler через значок в трее и распакуйте ZIP для Windows x64. Храните EXE рядом с двумя файлами WinDivert. Программа использует существующий профиль TrafikRuler. Если локальные файлы WinDivert совпадают с контрольными суммами релиза, достаточно заменить EXE. Для запуска требуется .NET 8 Desktop Runtime.
+
+
 
 ## Зачем
 
@@ -73,7 +94,7 @@ TrafikRuler добавляет этот недостающий переключ�
 
 ## Быстрый старт
 
-1. Скачайте свежий **`TrafikRuler-*-win-x64.zip`** со страницы [Releases](https://github.com/li4inka/trafik-ruler/releases/latest) и распакуйте в любую папку.
+1. Скачайте свежий **`TrafikRuler-*-win-x64.zip`** со страницы [Releases](https://github.com/dog-bobik/trafik-ruler/releases/latest) и распакуйте в любую папку.
 2. Запустите **`TrafikRuler.exe`** и подтвердите запрос UAC: для маршрутизации пакетов нужны права администратора.
    Если не установлен [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0), Windows сама предложит скачать его с сайта Microsoft.
 3. Нажмите **«Добавить правило»**, выберите программу (среди запущенных или по пути) и адаптер, сохраните.
@@ -155,7 +176,7 @@ sequenceDiagram
 <details>
 <summary><b>Работает ли с играми и античитами?</b></summary>
 
-TrafikRuler не внедряет код в процесс игры — обычно именно это не нравится античитам. Но некоторые античиты могут возражать против самого факта загрузки драйверов фильтрации пакетов. Систематически это не проверялось, отчёты в [Issues](https://github.com/li4inka/trafik-ruler/issues) очень помогут.
+TrafikRuler не внедряет код в процесс игры — обычно именно это не нравится античитам. Но некоторые античиты могут возражать против самого факта загрузки драйверов фильтрации пакетов. Систематически это не проверялось, отчёты в [Issues](https://github.com/dog-bobik/trafik-ruler/issues) очень помогут.
 </details>
 
 <details>
@@ -202,7 +223,7 @@ Windows закроет хендл WinDivert, и трафик сразу верн
 Нужен .NET SDK 8+ под Windows.
 
 ```powershell
-git clone https://github.com/li4inka/trafik-ruler.git
+git clone https://github.com/dog-bobik/trafik-ruler.git
 cd trafik-ruler
 
 # Бинарники WinDivert не хранятся в репозитории. Скрипт скачивает 2.2.2-A из официального
@@ -244,7 +265,7 @@ dotnet run --project tools\IconGen -- --brand docs\assets docs\assets\screenshot
 - [ ] Правила для дерева процессов (с дочерними)
 - [ ] Сборка под ARM64
 
-Есть идея? [Создайте запрос](https://github.com/li4inka/trafik-ruler/issues/new/choose).
+Есть идея? [Создайте запрос](https://github.com/dog-bobik/trafik-ruler/issues/new/choose).
 
 ## Участие
 

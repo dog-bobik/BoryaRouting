@@ -2,21 +2,21 @@
 
 <img src="docs/assets/logo.png" width="128" alt="TrafikRuler logo">
 
-# TrafikRuler
+# TrafikRuler Default Adapter
 
 **Per-app network routing for Windows. Pick an app, pick an adapter — done.**
 
 Send one program through Wi‑Fi, another through Ethernet, a third through your VPN or LTE modem.
 Works on apps that are **already running**. No restarts, no DLL injection, no proxies.
 
-[![Build](https://img.shields.io/github/actions/workflow/status/li4inka/trafik-ruler/ci.yml?branch=main&label=build&logo=github)](https://github.com/li4inka/trafik-ruler/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/li4inka/trafik-ruler?logo=github&color=2ea44f)](https://github.com/li4inka/trafik-ruler/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/li4inka/trafik-ruler/total?color=2ea44f)](https://github.com/li4inka/trafik-ruler/releases)
-[![License: GPL-3.0](https://img.shields.io/github/license/li4inka/trafik-ruler?color=blue)](LICENSE)
+[![Build](https://img.shields.io/github/actions/workflow/status/dog-bobik/trafik-ruler/ci.yml?branch=main&label=build&logo=github)](https://github.com/dog-bobik/trafik-ruler/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dog-bobik/trafik-ruler?logo=github&color=2ea44f)](https://github.com/dog-bobik/trafik-ruler/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/dog-bobik/trafik-ruler/total?color=2ea44f)](https://github.com/dog-bobik/trafik-ruler/releases)
+[![License: GPL-3.0](https://img.shields.io/github/license/dog-bobik/trafik-ruler?color=blue)](LICENSE)
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows&logoColor=white)](#requirements)
 [![.NET 8](https://img.shields.io/badge/.NET-8-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/8.0)
 
-[**Download**](https://github.com/li4inka/trafik-ruler/releases/latest) ·
+[**Download**](https://github.com/dog-bobik/trafik-ruler/releases/latest) ·
 [How it works](#how-it-works) ·
 [FAQ](#faq) ·
 [Build from source](#build-from-source) ·
@@ -28,6 +28,27 @@ Works on apps that are **already running**. No restarts, no DLL injection, no pr
 </picture>
 
 </div>
+
+## New in this edition
+
+**TrafikRuler Default Adapter** extends [the original TrafikRuler](https://github.com/li4inka/trafik-ruler) with one built-in **All other apps** rule. Enabled per-app rules take priority. Unmatched apps use the adapter chosen in the built-in rule.
+
+| Rule | Network adapter |
+| --- | --- |
+| Browser | Wi-Fi |
+| All other apps | Ethernet |
+
+1. Open **All other apps → … → Edit**, choose **Ethernet**, and save. This card starts disabled until configured.
+2. Add an individual rule for your browser and choose **Wi-Fi**.
+3. Keep the kill switch enabled if you want affected apps to lose connectivity when their selected adapter disappears. Changing a rule can reconnect existing sessions.
+
+The default rule applies to routed TCP/UDP while TrafikRuler runs. The local-network exception still applies when enabled. Pausing or quitting TrafikRuler restores normal Windows routing. Windows DNS Client traffic belongs to the system service and can follow a different rule than the requesting app.
+
+### Upgrade from the original release
+
+Close TrafikRuler from the tray, then extract the Windows x64 release ZIP. Keep the executable and the two WinDivert files together. Settings are loaded from the existing TrafikRuler profile. If the installed WinDivert files match the release checksums, replacing just the executable is sufficient. The build uses the .NET 8 Desktop Runtime.
+
+
 
 ## Why
 
@@ -75,7 +96,7 @@ TrafikRuler adds the missing switch:
 
 ## Quick start
 
-1. Download the latest **`TrafikRuler-*-win-x64.zip`** from [Releases](https://github.com/li4inka/trafik-ruler/releases/latest) and unzip it anywhere.
+1. Download the latest **`TrafikRuler-*-win-x64.zip`** from [Releases](https://github.com/dog-bobik/trafik-ruler/releases/latest) and unzip it anywhere.
 2. Run **`TrafikRuler.exe`** and accept the UAC prompt (packet routing requires administrator rights).
    If the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) is missing, Windows will offer to download it from Microsoft.
 3. Click **Add rule**, choose a program (from the running list or by path), choose an adapter, save.
@@ -142,7 +163,7 @@ More detail for contributors: [docs/architecture.md](docs/architecture.md).
 <details>
 <summary><b>Does it work with games and anti-cheat?</b></summary>
 
-TrafikRuler never injects code into the game process, which is what usually upsets anti-cheat software. However, some anti-cheat systems may object to packet-filter drivers being loaded at all. This hasn't been tested systematically — reports in [Issues](https://github.com/li4inka/trafik-ruler/issues) are very welcome.
+TrafikRuler never injects code into the game process, which is what usually upsets anti-cheat software. However, some anti-cheat systems may object to packet-filter drivers being loaded at all. This hasn't been tested systematically — reports in [Issues](https://github.com/dog-bobik/trafik-ruler/issues) are very welcome.
 </details>
 
 <details>
@@ -180,7 +201,7 @@ The WinDivert handle is closed by the OS and traffic immediately returns to the 
 Requirements: .NET SDK 8+ on Windows.
 
 ```powershell
-git clone https://github.com/li4inka/trafik-ruler.git
+git clone https://github.com/dog-bobik/trafik-ruler.git
 cd trafik-ruler
 
 # WinDivert binaries are not stored in the repo. This downloads 2.2.2-A from the official
@@ -211,7 +232,7 @@ dotnet publish src\TrafikRuler -c Release -r win-x64 --self-contained true `
 - [ ] Rules by process tree (include child processes)
 - [ ] ARM64 build
 
-Have an idea? [Open a feature request](https://github.com/li4inka/trafik-ruler/issues/new/choose).
+Have an idea? [Open a feature request](https://github.com/dog-bobik/trafik-ruler/issues/new/choose).
 
 ## Contributing
 
@@ -233,6 +254,6 @@ Release archives include [WinDivert](https://github.com/basil00/WinDivert) by ba
 
 <div align="center">
 
-[![Star History Chart](https://api.star-history.com/svg?repos=li4inka/trafik-ruler&type=Date)](https://star-history.com/#li4inka/trafik-ruler&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=dog-bobik/trafik-ruler&type=Date)](https://star-history.com/#dog-bobik/trafik-ruler&Date)
 
 </div>

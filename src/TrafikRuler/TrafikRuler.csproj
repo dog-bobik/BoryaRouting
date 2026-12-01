@@ -22,8 +22,8 @@
 
     <!-- Метаданные в свойствах exe (вкладка «Подробно»). Подмена этих полей — часть
          защиты от ребрендинга: см. docs/security-audit.md. -->
-    <Version>1.1.0</Version>
-    <FileVersion>1.1.0.0</FileVersion>
+    <Version>1.2.0</Version>
+    <FileVersion>1.2.0.0</FileVersion>
     <Product>TrafikRuler</Product>
     <AssemblyTitle>TrafikRuler</AssemblyTitle>
     <Company>kulich Software</Company>
