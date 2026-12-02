@@ -9,6 +9,11 @@ internal static class HappIntegration
     {
         if (!string.Equals(target.Name, "happ-tun", StringComparison.OrdinalIgnoreCase))
             return false;
+        return IsHappCore(imagePath);
+    }
+
+    internal static bool IsHappCore(string imagePath)
+    {
         string normalized = imagePath.Replace('/', '\\');
         string file = Path.GetFileName(normalized);
         if (!file.Equals("xray.exe", StringComparison.OrdinalIgnoreCase)

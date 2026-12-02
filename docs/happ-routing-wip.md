@@ -12,7 +12,11 @@ See https://reqrypt.org/windivert-doc.html (WinDivertSend).
 
 This branch currently adds a warning when the current user's manual Windows
 system proxy is enabled, and blocks an obvious Happ core-to-`happ-tun` loop
-for the standard FlyFrog installation path. Neither is a comprehensive
+for the standard FlyFrog installation path. When the Happ TUN is available,
+its identified core processes are also exempt from the default rule unless an
+explicit process rule applies. This experimental exemption has not yet been
+verified on a live tunnel and does not select the VPN's physical transport.
+None of these measures is a comprehensive
 security boundary. A manually configured app proxy, PAC, an alternative Happ
 installation or process, or unsupported protocols can bypass these checks.
 

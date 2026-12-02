@@ -31,7 +31,7 @@ public class PacketProcessorTests
     }
 
     [Fact]
-    public void HappCoreIsBlockedWhenDefaultRuleTargetsItsOwnTun()
+    public void HappCoreIsBlockedWhenExplicitRuleTargetsItsOwnTun()
     {
         _resolver.Images[AppPid] = @"C:\Program Files\FlyFrogLLC\Happ\core\xray.exe";
         var tun = new AdapterInfo
@@ -41,13 +41,37 @@ public class PacketProcessorTests
         };
         var rule = new ActiveRule
         {
-            Rule = new Rule { IsDefault = true }, State = RuleState.Active,
+            Rule = new Rule { ProgramPath = @"C:\Program Files\FlyFrogLLC\Happ\core\xray.exe" }, State = RuleState.Active,
             Target = tun, Stats = new RuleStats()
         };
         _processor.ApplySnapshot(new RoutingSnapshot([rule],
             new Dictionary<uint, AdapterInfo> { [tun.IfIndex] = tun }, true, ++_generation));
 
         Assert.False(Out(Tcp(EthIp, 50000, Server, 443, TcpFlags.Syn), out _));
+    }
+
+    [Fact]
+    public void DefaultPhysicalRuleDoesNotRewriteOrResetHappCoreTunnelFlow()
+    {
+        _resolver.Images[AppPid] = @"C:\Program Files\FlyFrogLLC\Happ\core\xray.exe";
+        var physical = Wifi();
+        var tun = new AdapterInfo
+        {
+            Id = "happ", Name = "happ-tun", Description = "sing-tun Tunnel",
+            Kind = AdapterKind.Vpn, IsUp = true, IfIndex = 42, IPv4 = A("172.18.0.1")
+        };
+        var rule = new ActiveRule
+        {
+            Rule = new Rule { IsDefault = true }, State = RuleState.Active,
+            Target = physical, Stats = new RuleStats()
+        };
+        _processor.ApplySnapshot(new RoutingSnapshot([rule],
+            new Dictionary<uint, AdapterInfo> { [physical.IfIndex] = physical, [tun.IfIndex] = tun }, true, ++_generation));
+
+        var packet = Tcp("172.18.0.1", 50000, Server, 443, TcpFlags.Ack);
+        Assert.True(Out(packet, out var address, tun.IfIndex));
+        Assert.Equal(A("172.18.0.1"), Parse(packet).Src);
+        Assert.Equal(tun.IfIndex, address.IfIdx);
     }
 
     private sealed class FakeInjector : IPacketInjector

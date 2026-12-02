@@ -24,4 +24,20 @@ public class HappIntegrationTests
     [InlineData(@"C:\Program Files\FlyFrogLLC\Happ\Happ.exe")]
     public void UnrelatedProcessesAreNotIdentifiedAsHappCore(string path) =>
         Assert.False(HappIntegration.IsTunnelLoop(path, Adapter("happ-tun")));
+
+    [Fact]
+    public void HappCoreBypassesDefaultOnlyWhenTunIsPresent_ExplicitRuleStillWins()
+    {
+        const string core = @"C:\Program Files\FlyFrogLLC\Happ\core\xray.exe";
+        var physical = new AdapterInfo { Id = "wifi", Name = "Wi-Fi", Description = "Wi-Fi", IsUp = true, IfIndex = 5, IPv4 = 1 };
+        var tun = new AdapterInfo { Id = "tun", Name = "happ-tun", Description = "sing-tun", IsUp = true, IfIndex = 6, IPv4 = 2 };
+        var defaultRule = new ActiveRule { Rule = new Rule { IsDefault = true }, State = RuleState.Active, Target = physical, Stats = new RuleStats() };
+        var explicitRule = new ActiveRule { Rule = new Rule { ProgramPath = core }, State = RuleState.Active, Target = physical, Stats = new RuleStats() };
+        var adapters = new Dictionary<uint, AdapterInfo> { [5] = physical, [6] = tun };
+        var snapshot = new RoutingSnapshot([defaultRule], adapters, true, 1);
+        Assert.Null(snapshot.Match(core));
+        Assert.Same(defaultRule, snapshot.Match(@"C:\Apps\app.exe"));
+        Assert.Same(explicitRule, new RoutingSnapshot([defaultRule, explicitRule], adapters, true, 2).Match(core));
+        Assert.Same(defaultRule, new RoutingSnapshot([defaultRule], new Dictionary<uint, AdapterInfo> { [5] = physical }, true, 3).Match(core));
+    }
 }

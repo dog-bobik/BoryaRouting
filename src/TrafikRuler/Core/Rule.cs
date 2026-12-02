@@ -115,6 +115,14 @@ internal sealed class RoutingSnapshot
                 return r;
             byName ??= r;
         }
-        return byName ?? DefaultRule;
+        if (byName != null)
+            return byName;
+        // The default rule must not reroute the components that operate Happ's
+        // TUN. Explicit process rules still take precedence over this exemption.
+        if (AdaptersByIfIndex.Values.Any(a => a.IsUsable
+                && a.Name.Equals("happ-tun", StringComparison.OrdinalIgnoreCase))
+            && HappIntegration.IsHappCore(imagePath))
+            return null;
+        return DefaultRule;
     }
 }
