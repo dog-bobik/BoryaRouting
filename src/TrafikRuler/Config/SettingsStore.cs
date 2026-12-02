@@ -5,8 +5,16 @@ using TrafikRuler.Localization;
 
 namespace TrafikRuler.Config;
 
+public sealed class RuleGroup
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+    public bool Enabled { get; set; } = true;
+}
+
 public sealed class AppSettings
 {
+    public List<RuleGroup> Groups { get; set; } = new();
     public List<Rule> Rules { get; set; } = new();
     public Rule DefaultRule { get; set; } = new() { IsDefault = true, Enabled = false, KillSwitch = true };
 

@@ -34,6 +34,7 @@ internal partial class MainWindow : Window
         };
 
         vm.EditRule = (rule, isNew) => RuleWindow.Edit(this, rule, isNew);
+        vm.EditGroupName = name => ConfirmWindow.ReadName(this, Loc.T(name == null ? "AddGroupedRule" : "EditGroup"), name);
         vm.Confirm = (title, text, primary) => ConfirmWindow.Ask(this, title, text, primary);
 
         LogBox.TextChanged += (_, _) => LogBox.ScrollToEnd();
@@ -68,6 +69,20 @@ internal partial class MainWindow : Window
         }
     }
 
+    private void OnExpandGroup(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: RuleCardViewModel card }) _vm.ToggleGroupExpansion(card);
+    }
+
+    private void OnAddRuleOptions(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button) return;
+        var menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom };
+        menu.Items.Add(MenuItem(Loc.T("AddSingleRule"), Glyphs.App, () => _vm.AddRuleCommand.Execute(null)));
+        menu.Items.Add(MenuItem(Loc.T("AddGroupedRule"), Glyphs.Folder, _vm.AddGroup));
+        menu.IsOpen = true;
+    }
+
     private void OnMoreClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: RuleCardViewModel card } button)
@@ -78,6 +93,8 @@ internal partial class MainWindow : Window
             Placement = PlacementMode.Bottom,
         };
         menu.Items.Add(MenuItem(Loc.T("Edit"), Glyphs.Edit, () => _vm.EditRuleCommand.Execute(card)));
+        if (card.IsGroup)
+            menu.Items.Add(MenuItem(Loc.T("AddGroupMember"), Glyphs.Add, () => _vm.AddGroupRule(card)));
         if (card.CanToggle)
             menu.Items.Add(MenuItem(Loc.T(card.IsEnabled ? "TurnOff" : "TurnOn"), card.IsEnabled ? Glyphs.Pause : Glyphs.Play,
                 () => card.IsEnabled = !card.IsEnabled));
@@ -94,7 +111,7 @@ internal partial class MainWindow : Window
         var item = new MenuItem
         {
             Header = header,
-            Icon = new TextBlock { Text = glyph, FontSize = 14 },
+            Icon = new TextBlock { Text = glyph, FontSize = 14, FontFamily = (System.Windows.Media.FontFamily)Application.Current.FindResource("Font.Icons") },
         };
         item.Click += (_, _) => action();
         return item;

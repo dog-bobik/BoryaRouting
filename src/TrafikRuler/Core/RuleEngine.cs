@@ -115,13 +115,18 @@ internal sealed class RuleEngine : IDisposable
         var views = new List<RuleView>();
         var active = new List<ActiveRule>();
         List<Rule> rules;
+        HashSet<Guid> disabledGroups;
         lock (Settings)
+        {
             rules = [Settings.DefaultRule, .. Settings.Rules];
+            disabledGroups = Settings.Groups.Where(g => !g.Enabled).Select(g => g.Id).ToHashSet();
+        }
         foreach (var rule in rules)
         {
             var target = adapters.FirstOrDefault(a => a.Id == rule.AdapterId);
             RuleState state;
-            if (!rule.Enabled || Settings.Paused || (rule.IsDefault
+            if (!rule.Enabled || (rule.GroupId is { } groupId && disabledGroups.Contains(groupId))
+                || Settings.Paused || (rule.IsDefault
                 ? string.IsNullOrEmpty(rule.AdapterId) : string.IsNullOrWhiteSpace(rule.ProgramPath)))
                 state = RuleState.Disabled;
             else if (target is { IsUsable: true })

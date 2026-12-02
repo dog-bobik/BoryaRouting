@@ -45,5 +45,19 @@ internal partial class ConfirmWindow : Window
         w.ShowDialog();
     }
 
-    private void OnPrimary(object sender, RoutedEventArgs e) => DialogResult = true;
+    public static string? ReadName(Window owner, string title, string? name)
+    {
+        var w = new ConfirmWindow(title, "", Loc.T("Save"), Loc.T("Cancel")) { Owner = owner };
+        w.Message.Visibility = Visibility.Collapsed;
+        w.Input.Visibility = Visibility.Visible;
+        w.Input.Text = name ?? "";
+        w.Loaded += (_, _) => { w.Input.Focus(); w.Input.SelectAll(); };
+        return w.ShowDialog() == true ? w.Input.Text.Trim() : null;
+    }
+
+    private void OnPrimary(object sender, RoutedEventArgs e)
+    {
+        if (Input.Visibility != Visibility.Visible || !string.IsNullOrWhiteSpace(Input.Text))
+            DialogResult = true;
+    }
 }

@@ -1,4 +1,5 @@
 using System.Windows.Media;
+using TrafikRuler.Config;
 using TrafikRuler.Core;
 using TrafikRuler.Localization;
 
@@ -27,22 +28,42 @@ internal sealed class RuleCardViewModel : ObservableObject
         Update(view, paused: false);
     }
 
+    public RuleGroup? Group { get; private set; }
+    public bool IsGroup => Group != null;
+    public bool IsGroupMember => Rule.GroupId.HasValue;
+    private bool _expanded;
+    public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) OnPropertyChanged(nameof(ExpandGlyph)); } }
+    public string ExpandGlyph => Expanded ? Glyphs.Up : Glyphs.Down;
+    public string FallbackGlyph => IsGroup ? Glyphs.Folder : Glyphs.App;
+    internal RuleStats Stats => _view.Stats;
+
+    public void UpdateGroup(RuleGroup group, bool paused)
+    {
+        Group = group;
+        Update(_view, paused);
+        AdapterGlyph = Glyphs.Folder;
+        AdapterText = Loc.T("GroupRuleLabel");
+        if (group.Enabled)
+            (StateText, StateKind) = paused ? (Loc.T("StatePaused"), "Off") : (Loc.T("GroupEnabledState"), "Ok");
+    }
+
     public Guid Id => _view.Rule.Id;
     public Rule Rule => _view.Rule;
     public ImageSource? Icon { get; private set; }
     public bool HasIcon => Icon != null;
-    public string Name => _view.Rule.DisplayName;
+    public string Name => Group?.Name ?? _view.Rule.DisplayName;
     public bool CanToggle => !Rule.IsDefault || Rule.AdapterId.Length > 0;
-    public string PathText => Rule.IsDefault ? Loc.T("DefaultRuleIntro") : _view.Rule.MatchesByNameOnly ? Loc.T("AnyFolder", _view.Rule.ProgramPath) : _view.Rule.ProgramPath;
+    public string PathText => Group?.Name ?? (Rule.IsDefault ? Loc.T("DefaultRuleIntro") : _view.Rule.MatchesByNameOnly ? Loc.T("AnyFolder", _view.Rule.ProgramPath) : _view.Rule.ProgramPath);
 
     public bool IsEnabled
     {
-        get => _view.Rule.Enabled;
+        get => Group?.Enabled ?? _view.Rule.Enabled;
         set
         {
-            if (!CanToggle || _view.Rule.Enabled == value)
+            if (!CanToggle || IsEnabled == value)
                 return;
-            _view.Rule.Enabled = value;
+            if (Group is { } group) group.Enabled = value;
+            else _view.Rule.Enabled = value;
             OnPropertyChanged();
             _onToggled(this);
         }
@@ -82,6 +103,7 @@ internal sealed class RuleCardViewModel : ObservableObject
             OnPropertyChanged(nameof(HasIcon));
         }
         OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(IsGroupMember));
         OnPropertyChanged(nameof(PathText));
         OnPropertyChanged(nameof(IsEnabled));
         OnPropertyChanged(nameof(CanToggle));

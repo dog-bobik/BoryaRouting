@@ -43,6 +43,38 @@ internal static class UiThread
 [Collection("Localization")]
 public class UiSmokeTests
 {
+    [Fact]
+    public void GroupIsCollapsedInitiallyAndTogglingItPreservesChildPreferences()
+    {
+        UiThread.Run(() =>
+        {
+            var group = new RuleGroup { Name = "Browser helpers" };
+            var first = new Rule { GroupId = group.Id, ProgramPath = "browser.exe" };
+            var second = new Rule { GroupId = group.Id, ProgramPath = "helper.exe", Enabled = false };
+            using var engine = new RuleEngine(new AppSettings { Groups = [group], Rules = [first, second] });
+            using var vm = new MainViewModel(engine, () => false);
+            vm.Sync([new(first, RuleState.Active, null, new()), new(second, RuleState.Disabled, null, new())],
+                [], "running", false);
+
+            var header = Assert.Single(vm.DisplayRules);
+            Assert.True(header.IsGroup);
+            vm.ToggleGroupExpansion(header);
+            Assert.Equal(new[] { group.Id, first.Id, second.Id }, vm.DisplayRules.Select(c => c.Id));
+            vm.ToggleGroupExpansion(header);
+            Assert.Same(header, Assert.Single(vm.DisplayRules));
+
+            // Exercise the same card switch without persisting user settings or opening WinDivert.
+            var toggle = new RuleCardViewModel(new(new Rule(), RuleState.Disabled, null, new()), _ => { });
+            toggle.UpdateGroup(group, paused: false);
+            toggle.IsEnabled = false;
+            Assert.False(group.Enabled);
+            toggle.IsEnabled = true;
+            Assert.True(group.Enabled);
+            Assert.True(first.Enabled);
+            Assert.False(second.Enabled);
+        });
+    }
+
     /// <summary>Если задана переменная окружения, снимки окон сохраняются в эту папку.</summary>
     private static readonly string? PreviewDir = Environment.GetEnvironmentVariable("TRAFIKRULER_PREVIEW_DIR");
 

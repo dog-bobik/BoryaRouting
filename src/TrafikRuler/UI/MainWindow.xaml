@@ -53,7 +53,7 @@
                             <Grid>
                                 <Image x:Name="AppIcon" Source="{Binding Icon}" Width="32" Height="32"
                                        RenderOptions.BitmapScalingMode="HighQuality" />
-                                <TextBlock x:Name="FallbackIcon" Style="{StaticResource Icon}" Text="&#xE737;" FontSize="22"
+                                <TextBlock x:Name="FallbackIcon" Style="{StaticResource Icon}" Text="{Binding FallbackGlyph}" FontSize="22"
                                            HorizontalAlignment="Center" Foreground="{DynamicResource Text.Secondary}" Visibility="Collapsed" />
                             </Grid>
                         </Border>
@@ -104,6 +104,8 @@
 
                         <!-- Переключатель и меню -->
                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource Btn.Icon}" Content="{Binding ExpandGlyph}" Click="OnExpandGroup" ToolTip="{l:Tr GroupExpandTip}"
+                                    Visibility="{Binding IsGroup, Converter={StaticResource BoolToVis}}" Margin="0,0,10,0" />
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanToggle}"
                                       ToolTip="{l:Tr RuleToggleTip}" />
                             <Button Style="{StaticResource Btn.Icon}" Content="&#xE712;" Margin="10,0,0,0" ToolTip="{l:Tr More}"
@@ -115,6 +117,9 @@
                         Background="{DynamicResource Divider}" Visibility="Collapsed" />
             </StackPanel>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsGroupMember}" Value="True">
+                    <Setter TargetName="Card" Property="Margin" Value="24,0,0,8" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Rule.IsDefault}" Value="True">
                     <Setter TargetName="SystemRuleDivider" Property="Visibility" Value="Visible" />
                 </DataTrigger>
@@ -358,6 +363,8 @@
                         <TextBlock Text="{l:Tr AddRule}" Margin="8,0,0,0" />
                     </StackPanel>
                 </Button>
+                <Button Style="{StaticResource Btn.Accent}" Margin="2,0,0,0" Padding="9,6" Content="&#xE70D;"
+                        FontFamily="{DynamicResource Font.Icons}" ToolTip="{l:Tr AddRuleOptions}" Click="OnAddRuleOptions" />
             </StackPanel>
         </Grid>
 
@@ -384,7 +391,7 @@
         <Grid Grid.Row="3">
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="28,0,22,4"
                           Visibility="{Binding HasRules, Converter={StaticResource BoolToVis}}">
-                <ItemsControl ItemsSource="{Binding Rules}" ItemTemplate="{StaticResource RuleCard}" Margin="0,0,6,0" />
+                <ItemsControl ItemsSource="{Binding DisplayRules}" ItemTemplate="{StaticResource RuleCard}" Margin="0,0,6,0" />
             </ScrollViewer>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"

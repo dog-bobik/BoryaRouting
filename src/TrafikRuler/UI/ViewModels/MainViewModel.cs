@@ -33,6 +33,9 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public Func<string, string, string, bool>? Confirm { get; set; }
 
     public ObservableCollection<RuleCardViewModel> Rules { get; } = new();
+    public ObservableCollection<RuleCardViewModel> DisplayRules { get; } = new();
+    private readonly Dictionary<Guid, RuleCardViewModel> _groupCards = new();
+    public Func<string?, string?>? EditGroupName { get; set; }
     public ObservableCollection<AdapterChipViewModel> Adapters { get; } = new();
 
     public ICommand AddRuleCommand { get; }
@@ -91,7 +94,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public bool HasError { get => _hasError; private set => Set(ref _hasError, value); }
     public string ErrorText { get => _errorText; private set => Set(ref _errorText, value); }
     public bool IsPaused => _engine.Settings.Paused;
-    public bool HasRules => Rules.Count > 0;
+    public bool HasRules => DisplayRules.Count > 0;
     public string TotalSpeed { get => _totalSpeed; private set => Set(ref _totalSpeed, value); }
     public string LogText { get => _logText; private set => Set(ref _logText, value); }
     public bool IsLogOpen { get => _isLogOpen; set => Set(ref _isLogOpen, value); }
@@ -230,6 +233,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         }
         foreach (var gone in byId.Values)
             Rules.Remove(gone);
+        SyncGroups(paused);
 
         // Адаптеры: показываем подключённые с IPv4, а также те, на которые ссылаются правила.
         var used = views.Where(v => v.State == RuleState.Active && v.Target != null).Select(v => v.Target!.Id).ToHashSet();
@@ -300,6 +304,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
             down += r.CurrentDown;
             up += r.CurrentUp;
         }
+        SampleGroups();
         TotalSpeed = Rules.Count == 0 ? "" : $"↓ {Format.Speed(down)}   ↑ {Format.Speed(up)}";
 
         SampleAdapters();
@@ -362,20 +367,97 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
             });
     }
 
+    private void SyncGroups(bool paused)
+    {
+        var groups = _engine.Settings.Groups.ToArray();
+        var groupIds = groups.Select(g => g.Id).ToHashSet();
+        foreach (var id in _groupCards.Keys.Where(id => !groupIds.Contains(id)).ToArray())
+            _groupCards.Remove(id);
+        foreach (var group in groups)
+        {
+            if (!_groupCards.TryGetValue(group.Id, out var card))
+            {
+                card = new RuleCardViewModel(new RuleView(new Rule { Id = group.Id, Enabled = false }, RuleState.Disabled, null, new RuleStats()), OnRuleToggled);
+                _groupCards.Add(group.Id, card);
+            }
+            card.UpdateGroup(group, paused);
+        }
+        RefreshDisplayRules();
+    }
+
+    private void RefreshDisplayRules()
+    {
+        var rows = Rules.Where(c => c.Rule.GroupId is not { } id || !_groupCards.ContainsKey(id)).ToList();
+        foreach (var group in _engine.Settings.Groups)
+        {
+            if (!_groupCards.TryGetValue(group.Id, out var card)) continue;
+            rows.Add(card);
+            if (card.Expanded) rows.AddRange(Rules.Where(c => c.Rule.GroupId == group.Id));
+        }
+        for (int i = 0; i < rows.Count; i++)
+        {
+            int existing = DisplayRules.IndexOf(rows[i]);
+            if (existing < 0) DisplayRules.Insert(i, rows[i]);
+            else if (existing != i) DisplayRules.Move(existing, i);
+        }
+        while (DisplayRules.Count > rows.Count) DisplayRules.RemoveAt(DisplayRules.Count - 1);
+    }
+
+    public void ToggleGroupExpansion(RuleCardViewModel card)
+    {
+        if (!card.IsGroup) return;
+        card.Expanded = !card.Expanded;
+        RefreshDisplayRules();
+    }
+
+    public void AddGroup()
+    {
+        var name = EditGroupName?.Invoke(null);
+        if (string.IsNullOrWhiteSpace(name)) return;
+        lock (_engine.Settings) _engine.Settings.Groups.Add(new RuleGroup { Name = name });
+        _engine.SaveAndApply();
+    }
+
+    public void AddGroupRule(RuleCardViewModel card)
+    {
+        if (card.Group is { } group) AddRuleTo(group.Id);
+    }
+
+    private void SampleGroups()
+    {
+        var members = Rules.Where(c => c.Rule.GroupId.HasValue).ToLookup(c => c.Rule.GroupId!.Value);
+        foreach (var (id, card) in _groupCards)
+        {
+            var children = members[id];
+            var stats = card.Stats;
+            stats.BytesIn = children.Sum(c => Interlocked.Read(ref c.Stats.BytesIn));
+            stats.BytesOut = children.Sum(c => Interlocked.Read(ref c.Stats.BytesOut));
+            stats.ActiveFlows = children.Sum(c => Volatile.Read(ref c.Stats.ActiveFlows));
+            stats.ConnectionsReset = children.Sum(c => Interlocked.Read(ref c.Stats.ConnectionsReset));
+            stats.PacketsBlocked = children.Sum(c => Interlocked.Read(ref c.Stats.PacketsBlocked));
+            card.Processes = children.Sum(c => c.Processes);
+            card.Sample();
+        }
+    }
+
     private void OnRuleToggled(RuleCardViewModel card)
     {
         Logger.Write(Loc.T(card.IsEnabled ? "LogRuleEnabled" : "LogRuleDisabled", card.Name));
         _engine.SaveAndApply();
     }
 
-    private void AddRule()
+    private void AddRule() => AddRuleTo(null);
+
+    private void AddRuleTo(Guid? groupId)
     {
         _engine.RefreshAdaptersNow();
-        var result = EditRule?.Invoke(new Rule(), true);
+        var result = EditRule?.Invoke(new Rule { GroupId = groupId }, true);
         if (result == null)
             return;
         lock (_engine.Settings)
             _engine.Settings.Rules.Add(result);
+        if (groupId is { } id && _groupCards.TryGetValue(id, out var groupCard))
+            groupCard.Expanded = true;
         Logger.Write(Loc.T("LogRuleAdded", result.ProgramPath, result.AdapterName));
         _engine.SaveAndApply();
     }
@@ -384,6 +466,14 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (card == null)
             return;
+        if (card.Group is { } group)
+        {
+            var name = EditGroupName?.Invoke(group.Name);
+            if (string.IsNullOrWhiteSpace(name)) return;
+            lock (_engine.Settings) group.Name = name;
+            _engine.SaveAndApply();
+            return;
+        }
         _engine.RefreshAdaptersNow();
         var result = EditRule?.Invoke(card.Rule.Clone(), false);
         if (result == null)
@@ -407,6 +497,21 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (card == null || card.Rule.IsDefault)
             return;
+        if (card.Group is { } group)
+        {
+            if (Confirm != null && !Confirm(Loc.T("ConfirmDeleteTitle"), Loc.T("GroupUngroupConfirm", group.Name), Loc.T("Delete"))) return;
+            lock (_engine.Settings)
+            {
+                foreach (var child in _engine.Settings.Rules.Where(r => r.GroupId == group.Id))
+                {
+                    if (!group.Enabled) child.Enabled = false;
+                    child.GroupId = null;
+                }
+                _engine.Settings.Groups.Remove(group);
+            }
+            _engine.SaveAndApply();
+            return;
+        }
         if (Confirm != null && !Confirm(Loc.T("ConfirmDeleteTitle"),
                 Loc.T("ConfirmDeleteText", card.Name), Loc.T("Delete")))
             return;

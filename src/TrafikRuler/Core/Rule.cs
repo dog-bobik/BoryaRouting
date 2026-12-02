@@ -6,6 +6,7 @@ namespace TrafikRuler.Core;
 public sealed class Rule
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid? GroupId { get; set; }
 
     /// <summary>
     /// Полный путь к exe или только имя файла (например, "chrome.exe").

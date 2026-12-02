@@ -18,6 +18,7 @@
         <Border x:Name="TitleBar" Height="32" />
         <StackPanel Grid.Row="1" Margin="24,0,24,24">
             <TextBlock x:Name="Heading" Style="{StaticResource Text.Subtitle}" TextWrapping="Wrap" />
+            <TextBox x:Name="Input" Margin="0,12,0,0" MaxLength="100" Visibility="Collapsed" />
             <TextBlock x:Name="Message" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="{DynamicResource Text.Secondary}" />
         </StackPanel>
         <Border Grid.Row="2" Background="{DynamicResource Dialog.FooterBg}" BorderThickness="0,1,0,0"
