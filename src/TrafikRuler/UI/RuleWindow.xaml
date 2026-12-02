@@ -11,6 +11,24 @@
         UseLayoutRounding="True">
 
     <Window.Resources>
+        <DataTemplate x:Key="GroupProcessOption">
+            <Grid ToolTip="{Binding ProgramPath}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Width="40" Height="40" CornerRadius="8" Margin="0,0,14,0"
+                        Background="{DynamicResource Subtle.BgHover}">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE737;" FontSize="18" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource Text.Secondary}" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding ProgramPath}" Style="{StaticResource Text.Caption}" Margin="0,2,0,0"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
         <DataTemplate x:Key="AdapterOption">
             <Grid>
                 <Grid.ColumnDefinitions>
@@ -110,7 +128,9 @@
                 <TextBlock Text="{l:Tr GroupNameLabel}" Style="{StaticResource Text.Section}" Margin="2,18,0,8" />
                 <TextBox x:Name="GroupName" MaxLength="100" />
                 <TextBlock Text="{l:Tr GroupProcessList}" Style="{StaticResource Text.Section}" Margin="2,18,0,8" />
-                <ListBox x:Name="GroupProcesses" DisplayMemberPath="ProgramPath" SelectionMode="Extended" MinHeight="65" MaxHeight="170" />
+                <ListBox x:Name="GroupProcesses" Style="{StaticResource ListBox.Plain}" ItemContainerStyle="{StaticResource ListItem.Card}"
+                         ItemTemplate="{StaticResource GroupProcessOption}" SelectionMode="Extended" MinHeight="65" MaxHeight="220"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" />
                 <WrapPanel Margin="0,8,0,0">
                     <Button Content="{l:Tr Running}" Click="OnGroupPickRunning" Margin="0,0,8,0" />
                     <Button Content="{l:Tr Browse}" Click="OnGroupBrowse" Margin="0,0,8,0" />

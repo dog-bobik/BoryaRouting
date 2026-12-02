@@ -77,7 +77,17 @@ internal partial class MainWindow : Window
     private void OnAddRuleOptions(object sender, RoutedEventArgs e)
     {
         if (sender is not Button button) return;
-        var menu = new ContextMenu { PlacementTarget = button, Placement = PlacementMode.Bottom };
+        var menu = new ContextMenu
+        {
+            PlacementTarget = button,
+            Placement = PlacementMode.Custom,
+            MaxWidth = Math.Max(button.ActualWidth, button.TranslatePoint(new Point(button.ActualWidth, 0), this).X),
+            CustomPopupPlacementCallback = (menuSize, buttonSize, _) =>
+                [new CustomPopupPlacement(new Point(buttonSize.Width - menuSize.Width, buttonSize.Height), PopupPrimaryAxis.Vertical)],
+        };
+        var arrow = (System.Windows.Media.RotateTransform)AddRuleChevron.RenderTransform;
+        menu.Opened += (_, _) => arrow.Angle = 180;
+        menu.Closed += (_, _) => arrow.Angle = 0;
         menu.Items.Add(MenuItem(Loc.T("AddSingleRule"), Glyphs.App, () => _vm.AddRuleCommand.Execute(null)));
         menu.Items.Add(MenuItem(Loc.T("AddGroupedRule"), Glyphs.Folder, _vm.AddGroup));
         menu.IsOpen = true;

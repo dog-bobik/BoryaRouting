@@ -25,6 +25,7 @@ internal partial class ProcessPickerWindow : Window
 
     public string? SelectedPath { get; private set; }
     private string[] _selectedPaths = [];
+    private readonly HashSet<string> _groupSelection = new(StringComparer.OrdinalIgnoreCase);
 
     public ProcessPickerWindow()
     {
@@ -46,7 +47,7 @@ internal partial class ProcessPickerWindow : Window
     public static IReadOnlyList<string> PickMany(Window owner)
     {
         var w = new ProcessPickerWindow { Owner = owner };
-        w.List.SelectionMode = SelectionMode.Extended;
+        w.List.SelectionMode = SelectionMode.Multiple;
         return w.ShowDialog() == true ? w._selectedPaths : [];
     }
 
@@ -97,20 +98,28 @@ internal partial class ProcessPickerWindow : Window
 
     private void Populate()
     {
+        RememberVisibleSelection();
         string f = SearchBox.Text.Trim();
         List.ItemsSource = f.Length == 0
             ? _entries
             : _entries.Where(e => e.Path.Contains(f, StringComparison.OrdinalIgnoreCase)
                                   || (e.WindowTitle?.Contains(f, StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
-        if (List.Items.Count > 0)
-            List.SelectedIndex = 0;
+        if (List.SelectionMode == SelectionMode.Single)
+        {
+            if (List.Items.Count > 0) List.SelectedIndex = 0;
+        }
+        else
+        {
+            foreach (var entry in List.Items.Cast<Entry>())
+                if (_groupSelection.Contains(entry.Path)) List.SelectedItems.Add(entry);
+        }
     }
 
     private void OnSearchChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => Populate();
 
     private void OnSearchKeyDown(object sender, KeyEventArgs e)
     {
-        if (List.Items.Count == 0)
+        if (List.SelectionMode != SelectionMode.Single || List.Items.Count == 0)
             return;
         if (e.Key == Key.Down)
         {
@@ -136,12 +145,26 @@ internal partial class ProcessPickerWindow : Window
 
     private void OnSelect(object sender, RoutedEventArgs e) => Accept();
 
+    private void RememberVisibleSelection()
+    {
+        if (List.SelectionMode == SelectionMode.Single) return;
+        foreach (var entry in List.Items.Cast<Entry>()) _groupSelection.Remove(entry.Path);
+        foreach (var entry in List.SelectedItems.Cast<Entry>()) _groupSelection.Add(entry.Path);
+    }
+
     private void Accept()
     {
+        if (List.SelectionMode != SelectionMode.Single)
+        {
+            RememberVisibleSelection();
+            if (_groupSelection.Count == 0) return;
+            _selectedPaths = _groupSelection.ToArray();
+            DialogResult = true;
+            return;
+        }
         if (List.SelectedItem is not Entry entry)
             return;
         SelectedPath = entry.Path;
-        _selectedPaths = List.SelectedItems.Cast<Entry>().Select(item => item.Path).ToArray();
         DialogResult = true;
     }
 }
