@@ -327,7 +327,8 @@
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" />
                         <Border x:Name="FocusLine" Height="2" VerticalAlignment="Bottom" CornerRadius="0,0,4,4"
                                 Background="{DynamicResource Accent}" Visibility="Collapsed" />
-                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Padding="0"
+                        <!-- TextBox already forwards Padding to its ScrollViewer. -->
+                        <ScrollViewer x:Name="PART_ContentHost"
                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}" Focusable="False" />
                         <TextBlock x:Name="Placeholder" Text="{TemplateBinding Tag}" Margin="{TemplateBinding Padding}"
                                    Padding="2,0,0,0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
