@@ -58,7 +58,8 @@ public class PacketProcessorTests
         var tun = new AdapterInfo
         {
             Id = "happ", Name = "happ-tun", Description = "sing-tun Tunnel",
-            Kind = AdapterKind.Vpn, IsUp = true, IfIndex = 42, IPv4 = A("172.18.0.1")
+            Kind = AdapterKind.Vpn, IsUp = true, IfIndex = 42, IPv4 = A("172.18.0.1"),
+            Subnets = [Subnet.From(A("172.18.0.1"), 30, v4: true)]
         };
         var rule = new ActiveRule
         {
@@ -72,6 +73,12 @@ public class PacketProcessorTests
         Assert.True(Out(packet, out var address, tun.IfIndex));
         Assert.Equal(A("172.18.0.1"), Parse(packet).Src);
         Assert.Equal(tun.IfIndex, address.IfIdx);
+        _resolver.Ports[(6, 50123)] = 4;
+        var internalPacket = Tcp("172.18.0.1", 50123, "172.18.0.2", 12865, TcpFlags.Ack);
+        var original = internalPacket.ToArray();
+        Assert.True(Out(internalPacket, out _, tun.IfIndex));
+        Assert.Equal(original, internalPacket);
+        Assert.False(Out(Tcp("172.18.0.1", 50123, Server, 443, TcpFlags.Ack), out _, tun.IfIndex));
     }
 
     private sealed class FakeInjector : IPacketInjector

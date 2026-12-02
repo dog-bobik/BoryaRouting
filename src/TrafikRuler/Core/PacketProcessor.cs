@@ -147,10 +147,10 @@ internal sealed class PacketProcessor
         var key = new FlowKey(info.Protocol, info.SrcPort, info.Dst, info.DstPort);
         bool isV6 = info.IsV6;
 
-        FlowEntry Pass(long recheckAt = 0, ActiveRule? rule = null) => Table.Put(new FlowEntry
+        FlowEntry Pass(long recheckAt = 0, ActiveRule? rule = null, string? reason = null) => Table.Put(new FlowEntry
         {
             Key = key, Action = FlowAction.Pass, Generation = snap.Generation, Rule = rule,
-            IsV6 = isV6, LastSeen = now, RecheckAt = recheckAt,
+            IsV6 = isV6, LastSeen = now, RecheckAt = recheckAt, DiagnosticReason = reason,
         });
 
         FlowEntry Block(ActiveRule rule, string reason) => Table.Put(new FlowEntry
@@ -168,6 +168,14 @@ internal sealed class PacketProcessor
             RoutingDiagnostics.Write($"OWNER gen={snap.Generation} proto={info.Protocol} localPort={info.SrcPort} remote={Addr.Format(info.Dst)}:{info.DstPort} pid={pid?.ToString() ?? "unknown"} exe={System.IO.Path.GetFileName(imagePath) ?? "unknown"}");
         if (string.IsNullOrEmpty(imagePath))
         {
+            // Preserve Happ's on-link traffic even when Windows has no user
+            // process to report. Public destinations still require attribution.
+            if (snap.ExcludeLocalNetworks
+                && snap.AdaptersByIfIndex.TryGetValue(addr.IfIdx, out var adapter)
+                && adapter.Name.Equals("happ-tun", StringComparison.OrdinalIgnoreCase)
+                && adapter.IPv4 == info.Src && adapter.IsLocalDestination(info.Dst))
+                return Pass(recheckAt: now + 100, reason: "happ_on_link");
+
             if (snap.DefaultRule is { State: RuleState.Active or RuleState.Blocking })
                 return Table.Put(new FlowEntry
                 {
