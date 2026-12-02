@@ -162,7 +162,7 @@ internal sealed class PacketProcessor
         if (IsSpecialDestination(info.Dst))
             return Pass();
 
-        uint? pid = _resolver.ResolvePid(info.Protocol, info.SrcPort);
+        uint? pid = _resolver.ResolvePid(info.Protocol, info.SrcPort, info.Src, info.Dst, info.DstPort);
         string? imagePath = pid.HasValue ? _resolver.GetImagePath(pid.Value) : null;
         if (RoutingDiagnostics.Enabled)
             RoutingDiagnostics.Write($"OWNER gen={snap.Generation} proto={info.Protocol} localPort={info.SrcPort} remote={Addr.Format(info.Dst)}:{info.DstPort} pid={pid?.ToString() ?? "unknown"} exe={System.IO.Path.GetFileName(imagePath) ?? "unknown"}");

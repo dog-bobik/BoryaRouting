@@ -8,7 +8,7 @@ namespace TrafikRuler.Core;
 internal interface IProcessResolver
 {
     /// <summary>PID владельца локального порта, или null, если определить не удалось.</summary>
-    uint? ResolvePid(byte protocol, ushort localPort);
+    uint? ResolvePid(byte protocol, ushort localPort, UInt128 localAddress, UInt128 remoteAddress, ushort remotePort);
 
     /// <summary>Полный путь к exe процесса (кэшируется с проверкой времени старта процесса).</summary>
     string? GetImagePath(uint pid);
@@ -25,6 +25,8 @@ internal sealed class ProcessResolver : IProcessResolver, IDisposable
     private readonly ConcurrentDictionary<uint, (long Created, string? Path)> _images = new();
     private readonly object _snapshotLock = new();
     private long _lastSnapshotTick;
+    private long _lastTcpFlowSnapshotTick;
+    private readonly Dictionary<TcpOwnerKey, uint> _tcpFlowOwners = new();
     private WinDivertHandle? _socketHandle;
     private Thread? _thread;
 
@@ -100,10 +102,54 @@ internal sealed class ProcessResolver : IProcessResolver, IDisposable
         }
     }
 
-    public uint? ResolvePid(byte protocol, ushort localPort)
+    internal readonly record struct TcpOwnerKey(UInt128 LocalAddress, ushort LocalPort, UInt128 RemoteAddress, ushort RemotePort);
+
+    internal static Dictionary<TcpOwnerKey, uint> BuildTcpOwners(IEnumerable<TcpConnectionInfo> connections)
+    {
+        var result = new Dictionary<TcpOwnerKey, uint>();
+        foreach (var c in connections)
+        {
+            // TIME_WAIT entries can be owned by PID 0/4; never let those overwrite
+            // a live connection belonging to a user process on the same local port.
+            if (c.Pid <= 4 || c.RemotePort == 0) continue;
+            var key = new TcpOwnerKey(Addr.FromIPAddress(c.LocalAddress), c.LocalPort,
+                Addr.FromIPAddress(c.RemoteAddress), c.RemotePort);
+            if (result.TryGetValue(key, out uint previous) && previous != c.Pid)
+                result[key] = 0; // ambiguous: fail closed rather than guess
+            else
+                result.TryAdd(key, c.Pid);
+        }
+        return result;
+    }
+
+    public uint? ResolvePid(byte protocol, ushort localPort, UInt128 localAddress, UInt128 remoteAddress, ushort remotePort)
     {
         int key = Key(protocol, localPort);
-        if (_portOwners.TryGetValue(key, out uint pid))
+        _portOwners.TryGetValue(key, out uint pid);
+        if (protocol == Packet.ProtoTcp && pid is 0 or 4)
+        {
+            lock (_snapshotLock)
+            {
+                long now = Environment.TickCount64;
+                if (now - _lastTcpFlowSnapshotTick >= 50)
+                {
+                    _lastTcpFlowSnapshotTick = now;
+                    try
+                    {
+                        var connections = IpHelper.GetTcpConnections(false);
+                        connections.AddRange(IpHelper.GetTcpConnections(true));
+                        var owners = BuildTcpOwners(connections);
+                        _tcpFlowOwners.Clear();
+                        foreach (var pair in owners) _tcpFlowOwners.Add(pair.Key, pair.Value);
+                    }
+                    catch (Exception ex) { Log?.Invoke(Loc.T("LogConnTablesError", ex.Message)); }
+                }
+                var flow = new TcpOwnerKey(localAddress, localPort, remoteAddress, remotePort);
+                if (_tcpFlowOwners.TryGetValue(flow, out uint owner) && owner > 4)
+                    return owner;
+            }
+        }
+        if (pid != 0)
             return pid;
 
         // Событие сокета ещё не дошло. Читаем таблицу IP Helper, но не чаще раза в 20 мс:

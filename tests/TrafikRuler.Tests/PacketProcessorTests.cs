@@ -19,7 +19,7 @@ public class PacketProcessorTests
         public Dictionary<(byte, ushort), uint> Ports { get; } = new();
         public Dictionary<uint, string> Images { get; } = new();
 
-        public uint? ResolvePid(byte protocol, ushort localPort) =>
+        public uint? ResolvePid(byte protocol, ushort localPort, UInt128 localAddress, UInt128 remoteAddress, ushort remotePort) =>
             Ports.TryGetValue((protocol, localPort), out uint pid) ? pid : null;
 
         public string? GetImagePath(uint pid) => Images.TryGetValue(pid, out var image) ? image : pid switch
