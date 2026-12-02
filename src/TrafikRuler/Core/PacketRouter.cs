@@ -98,17 +98,15 @@ internal sealed class PacketRouter : IDisposable
         }
 
         var sb = new StringBuilder("!loopback");
-        // Diagnostic build: leave classic DNS on Happ's interface in the
-        // Windows stack while no active or blocking default rule applies.
-        if (snapshot.DefaultRule is not { State: RuleState.Active or RuleState.Blocking })
+        // Happ and Windows can resolve names over both the tunnel and its uplink.
+        // Leave classic DNS to them only in the Happ-only configuration.
+        if (snapshot.DefaultRule is not { State: RuleState.Active or RuleState.Blocking }
+            && !snapshot.Rules.Any(r => r.State == RuleState.Blocking)
+            && snapshot.Rules.Where(r => r.State == RuleState.Active).All(r =>
+                string.Equals(r.Target?.Name, "happ-tun", StringComparison.OrdinalIgnoreCase)))
         {
-            foreach (var adapter in snapshot.AdaptersByIfIndex.Values)
-            {
-                if (!adapter.IsUsable || !adapter.Name.Equals("happ-tun", StringComparison.OrdinalIgnoreCase))
-                    continue;
-                sb.Append(FormattableString.Invariant(
-                    $" and (ifIdx != {adapter.IfIndex} or (outbound and (!udp or udp.DstPort != 53) and (!tcp or tcp.DstPort != 53)) or (inbound and (!udp or udp.SrcPort != 53) and (!tcp or tcp.SrcPort != 53)))"));
-            }
+            sb.Append(" and ((outbound and (!udp or udp.DstPort != 53) and (!tcp or tcp.DstPort != 53))"
+                + " or (inbound and (!udp or udp.SrcPort != 53) and (!tcp or tcp.SrcPort != 53)))");
         }
         sb.Append(" and ((outbound and (tcp or udp or (ip and ip.FragOff > 0)))");
         if (targets.Count > 0)
