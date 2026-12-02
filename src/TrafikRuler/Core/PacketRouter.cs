@@ -99,10 +99,12 @@ internal sealed class PacketRouter : IDisposable
 
         var sb = new StringBuilder("!loopback");
         // Happ and Windows can resolve names over both the tunnel and its uplink.
-        // Leave classic DNS to them only in the Happ-only configuration.
-        if (snapshot.DefaultRule is not { State: RuleState.Active or RuleState.Blocking }
-            && !snapshot.Rules.Any(r => r.State == RuleState.Blocking)
-            && snapshot.Rules.Where(r => r.State == RuleState.Active).All(r =>
+        // Keep shared DNS independent of the physical default in Happ split mode.
+        var applicationRules = snapshot.Rules.Where(r => !r.Rule.IsDefault && r.State == RuleState.Active).ToArray();
+        bool defaultAllowsDnsBypass = snapshot.DefaultRule is not { State: RuleState.Active or RuleState.Blocking }
+            || snapshot.DefaultRule is { State: RuleState.Active, Rule.KillSwitch: false, Target: { Kind: not AdapterKind.Vpn } };
+        if (defaultAllowsDnsBypass && !snapshot.Rules.Any(r => r.State == RuleState.Blocking)
+            && applicationRules.Length > 0 && applicationRules.All(r =>
                 string.Equals(r.Target?.Name, "happ-tun", StringComparison.OrdinalIgnoreCase)))
         {
             sb.Append(" and ((outbound and (!udp or udp.DstPort != 53) and (!tcp or tcp.DstPort != 53))"

@@ -482,6 +482,18 @@ public class PacketProcessorTests
     }
 
     [Fact]
+    public void BuildFilter_PreservesSharedDnsWithHappAndNonStrictPhysicalDefault()
+    {
+        var tun = new AdapterInfo { Id = "tun", Name = "happ-tun", Description = "Happ", Kind = AdapterKind.Vpn, IPv4 = A("172.18.0.1") };
+        var app = new ActiveRule { Rule = _rule, State = RuleState.Active, Target = tun, Stats = _stats };
+        var system = new ActiveRule { Rule = new Rule { IsDefault = true }, State = RuleState.Active, Target = Wifi(), Stats = new RuleStats() };
+        var snapshot = new RoutingSnapshot([app, system], new Dictionary<uint, AdapterInfo>(), true, 1);
+        Assert.Contains("udp.DstPort != 53", PacketRouter.BuildFilter(snapshot));
+        system.Rule.KillSwitch = true;
+        Assert.DoesNotContain("udp.DstPort != 53", PacketRouter.BuildFilter(snapshot));
+    }
+
+    [Fact]
     public void RuleMatching()
     {
         var byPath = new Rule { ProgramPath = @"C:\Games\app.exe" };
