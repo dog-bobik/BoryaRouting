@@ -98,6 +98,18 @@ internal sealed class PacketRouter : IDisposable
         }
 
         var sb = new StringBuilder("!loopback and (");
+        // Diagnostic build: leave classic DNS on Happ's interface in the
+        // Windows stack while no active or blocking default rule applies.
+        if (snapshot.DefaultRule is not { State: RuleState.Active or RuleState.Blocking })
+        {
+            foreach (var adapter in snapshot.AdaptersByIfIndex.Values)
+            {
+                if (!adapter.IsUsable || !adapter.Name.Equals("happ-tun", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                sb.Append(FormattableString.Invariant(
+                    $"ifIdx != {adapter.IfIndex} or not ((outbound and (udp.DstPort == 53 or tcp.DstPort == 53)) or (inbound and (udp.SrcPort == 53 or tcp.SrcPort == 53)))) and ("));
+            }
+        }
         sb.Append("(outbound and (tcp or udp or (ip and ip.FragOff > 0)))");
         if (targets.Count > 0)
         {
