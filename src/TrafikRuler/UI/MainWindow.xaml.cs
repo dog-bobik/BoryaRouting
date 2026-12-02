@@ -34,7 +34,7 @@ internal partial class MainWindow : Window
         };
 
         vm.EditRule = (rule, isNew) => RuleWindow.Edit(this, rule, isNew);
-        vm.EditGroupName = name => ConfirmWindow.ReadName(this, Loc.T(name == null ? "AddGroupedRule" : "EditGroup"), name);
+        vm.EditGroup = (group, members, isNew) => RuleWindow.EditGroup(this, group, members, isNew);
         vm.Confirm = (title, text, primary) => ConfirmWindow.Ask(this, title, text, primary);
 
         LogBox.TextChanged += (_, _) => LogBox.ScrollToEnd();
@@ -62,7 +62,7 @@ internal partial class MainWindow : Window
 
     private void OnCardMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: RuleCardViewModel card })
+        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: RuleCardViewModel { IsGroupMember: false } card })
         {
             e.Handled = true;
             _vm.EditRuleCommand.Execute(card);
@@ -92,15 +92,14 @@ internal partial class MainWindow : Window
             PlacementTarget = button,
             Placement = PlacementMode.Bottom,
         };
-        menu.Items.Add(MenuItem(Loc.T("Edit"), Glyphs.Edit, () => _vm.EditRuleCommand.Execute(card)));
-        if (card.IsGroup)
-            menu.Items.Add(MenuItem(Loc.T("AddGroupMember"), Glyphs.Add, () => _vm.AddGroupRule(card)));
+        if (!card.IsGroupMember)
+            menu.Items.Add(MenuItem(Loc.T("Edit"), Glyphs.Edit, () => _vm.EditRuleCommand.Execute(card)));
         if (card.CanToggle)
             menu.Items.Add(MenuItem(Loc.T(card.IsEnabled ? "TurnOff" : "TurnOn"), card.IsEnabled ? Glyphs.Pause : Glyphs.Play,
                 () => card.IsEnabled = !card.IsEnabled));
         if (!card.Rule.IsDefault)
         {
-            menu.Items.Add(new Separator());
+            if (menu.Items.Count > 0) menu.Items.Add(new Separator());
             menu.Items.Add(MenuItem(Loc.T("Delete"), Glyphs.Delete, () => _vm.DeleteRuleCommand.Execute(card)));
         }
         menu.IsOpen = true;

@@ -9,6 +9,9 @@ public sealed class RuleGroup
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    public string AdapterId { get; set; } = "";
+    public string AdapterName { get; set; } = "";
+    public bool KillSwitch { get; set; }
     public bool Enabled { get; set; } = true;
 }
 

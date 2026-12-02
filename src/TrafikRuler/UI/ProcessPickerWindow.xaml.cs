@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using TrafikRuler.Native;
@@ -23,6 +24,7 @@ internal partial class ProcessPickerWindow : Window
     private List<Entry> _entries = new();
 
     public string? SelectedPath { get; private set; }
+    private string[] _selectedPaths = [];
 
     public ProcessPickerWindow()
     {
@@ -39,6 +41,13 @@ internal partial class ProcessPickerWindow : Window
     {
         var w = new ProcessPickerWindow { Owner = owner };
         return w.ShowDialog() == true ? w.SelectedPath : null;
+    }
+
+    public static IReadOnlyList<string> PickMany(Window owner)
+    {
+        var w = new ProcessPickerWindow { Owner = owner };
+        w.List.SelectionMode = SelectionMode.Extended;
+        return w.ShowDialog() == true ? w._selectedPaths : [];
     }
 
     private async void LoadProcesses()
@@ -119,7 +128,11 @@ internal partial class ProcessPickerWindow : Window
 
     private void OnRefresh(object sender, RoutedEventArgs e) => LoadProcesses();
 
-    private void OnDoubleClick(object sender, MouseButtonEventArgs e) => Accept();
+    private void OnDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (List.SelectionMode == SelectionMode.Single)
+            Accept();
+    }
 
     private void OnSelect(object sender, RoutedEventArgs e) => Accept();
 
@@ -128,6 +141,7 @@ internal partial class ProcessPickerWindow : Window
         if (List.SelectedItem is not Entry entry)
             return;
         SelectedPath = entry.Path;
+        _selectedPaths = List.SelectedItems.Cast<Entry>().Select(item => item.Path).ToArray();
         DialogResult = true;
     }
 }

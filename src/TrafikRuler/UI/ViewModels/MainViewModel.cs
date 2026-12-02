@@ -35,7 +35,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<RuleCardViewModel> Rules { get; } = new();
     public ObservableCollection<RuleCardViewModel> DisplayRules { get; } = new();
     private readonly Dictionary<Guid, RuleCardViewModel> _groupCards = new();
-    public Func<string?, string?>? EditGroupName { get; set; }
+    public Func<RuleGroup, IReadOnlyList<Rule>, bool, RuleWindow.GroupEdit?>? EditGroup { get; set; }
     public ObservableCollection<AdapterChipViewModel> Adapters { get; } = new();
 
     public ICommand AddRuleCommand { get; }
@@ -410,17 +410,39 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         RefreshDisplayRules();
     }
 
-    public void AddGroup()
-    {
-        var name = EditGroupName?.Invoke(null);
-        if (string.IsNullOrWhiteSpace(name)) return;
-        lock (_engine.Settings) _engine.Settings.Groups.Add(new RuleGroup { Name = name });
-        _engine.SaveAndApply();
-    }
+    public void AddGroup() => EditGroupCard(new RuleGroup(), isNew: true);
 
-    public void AddGroupRule(RuleCardViewModel card)
+    private void EditGroupCard(RuleGroup group, bool isNew)
     {
-        if (card.Group is { } group) AddRuleTo(group.Id);
+        var settings = _engine.Settings;
+        Rule[] members;
+        lock (settings)
+            members = settings.Rules.Where(r => r.GroupId == group.Id).ToArray();
+        var result = EditGroup?.Invoke(group, members, isNew);
+        if (result == null) return;
+
+        lock (settings)
+        {
+            if (isNew)
+                settings.Groups.Add(result.Group);
+            else
+            {
+                int index = settings.Groups.FindIndex(g => g.Id == group.Id);
+                if (index < 0) return;
+                settings.Groups[index] = result.Group;
+            }
+            var updated = result.Members.ToDictionary(r => r.Id);
+            for (int i = settings.Rules.Count - 1; i >= 0; i--)
+            {
+                if (settings.Rules[i].GroupId != group.Id) continue;
+                if (updated.Remove(settings.Rules[i].Id, out var member))
+                    settings.Rules[i] = member;
+                else
+                    settings.Rules.RemoveAt(i);
+            }
+            settings.Rules.AddRange(result.Members.Where(r => updated.ContainsKey(r.Id)));
+        }
+        _engine.SaveAndApply();
     }
 
     private void SampleGroups()
@@ -446,32 +468,25 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         _engine.SaveAndApply();
     }
 
-    private void AddRule() => AddRuleTo(null);
-
-    private void AddRuleTo(Guid? groupId)
+    private void AddRule()
     {
         _engine.RefreshAdaptersNow();
-        var result = EditRule?.Invoke(new Rule { GroupId = groupId }, true);
+        var result = EditRule?.Invoke(new Rule(), true);
         if (result == null)
             return;
         lock (_engine.Settings)
             _engine.Settings.Rules.Add(result);
-        if (groupId is { } id && _groupCards.TryGetValue(id, out var groupCard))
-            groupCard.Expanded = true;
         Logger.Write(Loc.T("LogRuleAdded", result.ProgramPath, result.AdapterName));
         _engine.SaveAndApply();
     }
 
     private void EditRuleCard(RuleCardViewModel? card)
     {
-        if (card == null)
+        if (card == null || card.IsGroupMember)
             return;
         if (card.Group is { } group)
         {
-            var name = EditGroupName?.Invoke(group.Name);
-            if (string.IsNullOrWhiteSpace(name)) return;
-            lock (_engine.Settings) group.Name = name;
-            _engine.SaveAndApply();
+            EditGroupCard(group, isNew: false);
             return;
         }
         _engine.RefreshAdaptersNow();

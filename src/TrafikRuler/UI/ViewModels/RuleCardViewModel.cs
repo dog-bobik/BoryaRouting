@@ -42,7 +42,7 @@ internal sealed class RuleCardViewModel : ObservableObject
         Group = group;
         Update(_view, paused);
         AdapterGlyph = Glyphs.Folder;
-        AdapterText = Loc.T("GroupRuleLabel");
+        AdapterText = group.AdapterName.Length > 0 ? group.AdapterName : Loc.T("GroupRuleLabel");
         if (group.Enabled)
             (StateText, StateKind) = paused ? (Loc.T("StatePaused"), "Off") : (Loc.T("GroupEnabledState"), "Ok");
     }

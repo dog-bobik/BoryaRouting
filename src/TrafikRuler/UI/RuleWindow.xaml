@@ -106,6 +106,22 @@
 
             </StackPanel>
 
+            <StackPanel x:Name="GroupFields" Visibility="Collapsed">
+                <TextBlock Text="{l:Tr GroupNameLabel}" Style="{StaticResource Text.Section}" Margin="2,18,0,8" />
+                <TextBox x:Name="GroupName" MaxLength="100" />
+                <TextBlock Text="{l:Tr GroupProcessList}" Style="{StaticResource Text.Section}" Margin="2,18,0,8" />
+                <ListBox x:Name="GroupProcesses" DisplayMemberPath="ProgramPath" SelectionMode="Extended" MinHeight="65" MaxHeight="170" />
+                <WrapPanel Margin="0,8,0,0">
+                    <Button Content="{l:Tr Running}" Click="OnGroupPickRunning" Margin="0,0,8,0" />
+                    <Button Content="{l:Tr Browse}" Click="OnGroupBrowse" Margin="0,0,8,0" />
+                    <Button Content="{l:Tr Delete}" Click="OnGroupRemove" />
+                </WrapPanel>
+                <DockPanel Margin="0,8,0,0" LastChildFill="True">
+                    <Button DockPanel.Dock="Right" Content="{l:Tr Add}" Click="OnGroupAddPath" Margin="8,0,0,0" />
+                    <TextBox x:Name="GroupPath" Tag="{l:Tr PathPlaceholder}" />
+                </DockPanel>
+            </StackPanel>
+
             <!-- Адаптер -->
             <TextBlock Text="{l:Tr SendVia}" Style="{StaticResource Text.Section}" Margin="2,24,0,8" />
             <ListBox x:Name="AdapterList" Style="{StaticResource ListBox.Plain}" ItemContainerStyle="{StaticResource ListItem.Card}"

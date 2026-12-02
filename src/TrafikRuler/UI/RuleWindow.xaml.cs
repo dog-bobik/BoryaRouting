@@ -1,4 +1,6 @@
 using System.IO;
+using System.Collections.ObjectModel;
+using TrafikRuler.Config;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -15,6 +17,9 @@ internal partial class RuleWindow : Window
     private readonly Rule _rule;
     private readonly List<AdapterOption> _options = new();
     private bool _syncing;
+    private RuleGroup? _group;
+    private readonly ObservableCollection<Rule> _members = new();
+    internal sealed record GroupEdit(RuleGroup Group, List<Rule> Members);
 
     public RuleWindow(Rule rule, IReadOnlyList<AdapterInfo> adapters, bool isNew)
     {
@@ -66,6 +71,66 @@ internal partial class RuleWindow : Window
     {
         var w = new RuleWindow(rule, AdapterService.GetAll(), isNew) { Owner = owner };
         return w.ShowDialog() == true ? w._rule : null;
+    }
+
+    public static GroupEdit? EditGroup(Window owner, RuleGroup group, IReadOnlyList<Rule> members, bool isNew)
+    {
+        var first = members.FirstOrDefault();
+        bool configured = group.AdapterId.Length > 0;
+        var seed = new Rule
+        {
+            AdapterId = configured ? group.AdapterId : first?.AdapterId ?? "",
+            AdapterName = configured ? group.AdapterName : first?.AdapterName ?? "",
+            KillSwitch = configured ? group.KillSwitch : first?.KillSwitch == true,
+            Enabled = group.Enabled,
+        };
+        var w = new RuleWindow(seed, AdapterService.GetAll(), isNew) { Owner = owner, _group = group };
+        w.Title = Loc.T(isNew ? "AddGroupedRule" : "EditGroup");
+        w.Heading.Text = w.Title;
+        w.ProgramFields.Visibility = Visibility.Collapsed;
+        w.GroupFields.Visibility = Visibility.Visible;
+        w.GroupName.Text = group.Name;
+        foreach (var member in members)
+            w._members.Add(member.Clone());
+        w.GroupProcesses.ItemsSource = w._members;
+        return w.ShowDialog() == true ? new GroupEdit(w._group!, w._members.ToList()) : null;
+    }
+
+    private void OnGroupPickRunning(object sender, RoutedEventArgs e)
+    {
+        foreach (var path in ProcessPickerWindow.PickMany(this))
+            AddMember(path);
+    }
+
+    private void OnGroupBrowse(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Filter = Loc.T("FileFilterExe"), Title = Loc.T("FileDialogTitle"), Multiselect = true };
+        if (dialog.ShowDialog(this) == true)
+            foreach (var path in dialog.FileNames)
+                AddMember(path);
+    }
+
+    private void OnGroupAddPath(object sender, RoutedEventArgs e)
+    {
+        string path = GroupPath.Text.Trim().Trim('"');
+        if (path.Length == 0) return;
+        if (path.IndexOfAny(['\\', '/']) >= 0 && !File.Exists(path)
+            && !ConfirmWindow.Ask(this, Loc.T("FileNotFoundTitle"), Loc.T("FileNotFoundText", path), Loc.T("Add")))
+            return;
+        AddMember(path);
+        GroupPath.Clear();
+    }
+
+    private void AddMember(string path)
+    {
+        if (_members.All(r => !r.ProgramPath.Equals(path, StringComparison.OrdinalIgnoreCase)))
+            _members.Add(new Rule { ProgramPath = path });
+    }
+
+    private void OnGroupRemove(object sender, RoutedEventArgs e)
+    {
+        foreach (var member in GroupProcesses.SelectedItems.Cast<Rule>().ToArray())
+            _members.Remove(member);
     }
 
     private static AdapterOption Describe(AdapterInfo a)
@@ -157,6 +222,11 @@ internal partial class RuleWindow : Window
 
     private void OnSave(object sender, RoutedEventArgs e)
     {
+        if (_group != null)
+        {
+            SaveGroup();
+            return;
+        }
         string path = PathBox.Text.Trim().Trim('"');
         if (!_rule.IsDefault && path.Length == 0)
         {
@@ -179,6 +249,35 @@ internal partial class RuleWindow : Window
         _rule.AdapterName = option.Info.Name;
         _rule.KillSwitch = KillSwitch.IsChecked == true;
         _rule.Enabled = EnabledToggle.IsChecked == true;
+        DialogResult = true;
+    }
+
+    private void SaveGroup()
+    {
+        string name = GroupName.Text.Trim();
+        if (name.Length == 0 || _members.Count == 0)
+        {
+            ConfirmWindow.Info(this, Loc.T("GroupRuleLabel"), Loc.T("GroupRequiredFields"));
+            return;
+        }
+        if (AdapterList.SelectedItem is not AdapterOption option)
+        {
+            ConfirmWindow.Info(this, Loc.T("NoAdapterTitle"), Loc.T("NoAdapterText"));
+            return;
+        }
+        var group = new RuleGroup
+        {
+            Id = _group!.Id, Name = name, Enabled = EnabledToggle.IsChecked == true,
+            AdapterId = option.Info.Id, AdapterName = option.Info.Name, KillSwitch = KillSwitch.IsChecked == true,
+        };
+        foreach (var member in _members)
+        {
+            member.GroupId = group.Id;
+            member.AdapterId = group.AdapterId;
+            member.AdapterName = group.AdapterName;
+            member.KillSwitch = group.KillSwitch;
+        }
+        _group = group;
         DialogResult = true;
     }
 }
