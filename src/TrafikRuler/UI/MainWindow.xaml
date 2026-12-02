@@ -5,7 +5,7 @@
         xmlns:l="clr-namespace:TrafikRuler.Localization"
         xmlns:ui="clr-namespace:TrafikRuler.UI"
         xmlns:c="clr-namespace:TrafikRuler.UI.Controls"
-        Title="TrafikRuler"
+        Title="Borya Routing"
         Width="1080" Height="720" MinWidth="820" MinHeight="540"
         WindowStartupLocation="CenterScreen"
         FontFamily="{DynamicResource Font.Text}" FontSize="14"
@@ -189,7 +189,7 @@
         <!-- Заголовок окна (Windows 11: кнопки рисует система справа) -->
         <StackPanel x:Name="TitleBar" Orientation="Horizontal" Height="32" Margin="16,0,0,0">
             <Image x:Name="TitleIcon" Width="16" Height="16" VerticalAlignment="Center" />
-            <TextBlock Text="TrafikRuler" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center"
+            <TextBlock Text="Borya Routing" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center"
                        Foreground="{DynamicResource Text.Secondary}" />
         </StackPanel>
 

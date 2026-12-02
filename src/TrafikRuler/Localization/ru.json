@@ -119,14 +119,14 @@
   "ConfirmDeleteTitle": "Удалить правило?",
   "ConfirmDeleteText": "Трафик «{0}» снова пойдёт обычным маршрутом.",
   "AdminRequiredTitle": "Нужны права администратора",
-  "AdminRequiredText": "TrafikRuler перехватывает сетевой трафик, а для этого его нужно запускать от имени администратора.",
+  "AdminRequiredText": "Borya Routing перехватывает сетевой трафик, а для этого его нужно запускать от имени администратора.",
 
   // Трей
-  "TrayOpen": "Открыть TrafikRuler",
+  "TrayOpen": "Открыть Borya Routing",
   "TrayPauseAll": "Пауза всех правил",
   "TrayResume": "Продолжить",
   "TrayExit": "Выход",
-  "TrayHintTitle": "TrafikRuler работает в трее",
+  "TrayHintTitle": "Borya Routing работает в трее",
   "TrayHintText": "Правила продолжают действовать. Выход — через меню значка.",
 
   // Состояние движка
@@ -141,9 +141,9 @@
   "StateDisabledLower": "выключено",
 
   // Ошибки WinDivert
-  "ErrDllMissing": "Не найден WinDivert.dll рядом с TrafikRuler.exe. {0}",
-  "ErrDriverMissing": "Не найден драйвер WinDivert64.sys рядом с TrafikRuler.exe (ERROR_FILE_NOT_FOUND).",
-  "ErrAccessDenied": "Нет прав: TrafikRuler нужно запускать от имени администратора (ERROR_ACCESS_DENIED).",
+  "ErrDllMissing": "Не найден WinDivert.dll рядом с Borya Routing.exe. {0}",
+  "ErrDriverMissing": "Не найден драйвер WinDivert64.sys рядом с Borya Routing.exe (ERROR_FILE_NOT_FOUND).",
+  "ErrAccessDenied": "Нет прав: Borya Routing нужно запускать от имени администратора (ERROR_ACCESS_DENIED).",
   "ErrBadFilter": "Некорректный фильтр WinDivert (ERROR_INVALID_PARAMETER): {0}",
   "ErrBadSignature": "Windows отклонила подпись драйвера WinDivert (ERROR_INVALID_IMAGE_HASH). Возможно, файл повреждён или его блокирует антивирус.",
   "ErrOtherVersion": "Уже загружена другая версия драйвера WinDivert (ERROR_DRIVER_FAILED_PRIOR_UNLOAD). Закройте программы, которые используют WinDivert, или перезагрузите компьютер.",
@@ -153,8 +153,8 @@
   "ErrWinDivertOther": "Не удалось открыть WinDivert, код ошибки {0}: {1}",
 
   // Журнал
-  "LogStarted": "TrafikRuler запущен (язык: {0})",
-  "LogExited": "TrafikRuler завершён",
+  "LogStarted": "Borya Routing запущен (язык: {0})",
+  "LogExited": "Borya Routing завершён",
   "LogLanguageChanged": "Язык интерфейса: {0}",
   "LogUnhandled": "Необработанная ошибка: {0}",
   "LogUnhandledUi": "Необработанная ошибка UI: {0}",

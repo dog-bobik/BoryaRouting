@@ -119,14 +119,14 @@
   "ConfirmDeleteTitle": "Delete rule?",
   "ConfirmDeleteText": "Traffic of “{0}” will go through the normal route again.",
   "AdminRequiredTitle": "Administrator rights required",
-  "AdminRequiredText": "TrafikRuler intercepts network traffic, so it must be run as administrator.",
+  "AdminRequiredText": "Borya Routing intercepts network traffic, so it must be run as administrator.",
 
   // Tray
-  "TrayOpen": "Open TrafikRuler",
+  "TrayOpen": "Open Borya Routing",
   "TrayPauseAll": "Pause all rules",
   "TrayResume": "Resume",
   "TrayExit": "Exit",
-  "TrayHintTitle": "TrafikRuler is running in the tray",
+  "TrayHintTitle": "Borya Routing is running in the tray",
   "TrayHintText": "Rules keep working. Use the tray icon menu to exit.",
 
   // Engine status
@@ -141,9 +141,9 @@
   "StateDisabledLower": "off",
 
   // WinDivert errors
-  "ErrDllMissing": "WinDivert.dll was not found next to TrafikRuler.exe. {0}",
-  "ErrDriverMissing": "The WinDivert64.sys driver was not found next to TrafikRuler.exe (ERROR_FILE_NOT_FOUND).",
-  "ErrAccessDenied": "Access denied: TrafikRuler must be run as administrator (ERROR_ACCESS_DENIED).",
+  "ErrDllMissing": "WinDivert.dll was not found next to Borya Routing.exe. {0}",
+  "ErrDriverMissing": "The WinDivert64.sys driver was not found next to Borya Routing.exe (ERROR_FILE_NOT_FOUND).",
+  "ErrAccessDenied": "Access denied: Borya Routing must be run as administrator (ERROR_ACCESS_DENIED).",
   "ErrBadFilter": "Invalid WinDivert filter (ERROR_INVALID_PARAMETER): {0}",
   "ErrBadSignature": "Windows rejected the WinDivert driver signature (ERROR_INVALID_IMAGE_HASH). The file may be damaged or blocked by antivirus software.",
   "ErrOtherVersion": "A different version of the WinDivert driver is already loaded (ERROR_DRIVER_FAILED_PRIOR_UNLOAD). Close programs that use WinDivert or restart the computer.",
@@ -153,8 +153,8 @@
   "ErrWinDivertOther": "Could not open WinDivert, error code {0}: {1}",
 
   // Log
-  "LogStarted": "TrafikRuler started (language: {0})",
-  "LogExited": "TrafikRuler exited",
+  "LogStarted": "Borya Routing started (language: {0})",
+  "LogExited": "Borya Routing exited",
   "LogLanguageChanged": "Interface language: {0}",
   "LogUnhandled": "Unhandled error: {0}",
   "LogUnhandledUi": "Unhandled UI error: {0}",

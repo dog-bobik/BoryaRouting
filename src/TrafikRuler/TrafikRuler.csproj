@@ -17,15 +17,15 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Иконка exe; окна WPF без явной Icon берут её же. Генератор: tools/IconGen -->
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyName>TrafikRuler</AssemblyName>
+    <AssemblyName>Borya Routing</AssemblyName>
     <RootNamespace>TrafikRuler</RootNamespace>
 
     <!-- Метаданные в свойствах exe (вкладка «Подробно»). Подмена этих полей — часть
          защиты от ребрендинга: см. docs/security-audit.md. -->
     <Version>1.2.1</Version>
     <FileVersion>1.2.1.0</FileVersion>
-    <Product>TrafikRuler</Product>
-    <AssemblyTitle>TrafikRuler</AssemblyTitle>
+    <Product>Borya Routing</Product>
+    <AssemblyTitle>Borya Routing</AssemblyTitle>
     <Company>kulich Software</Company>
     <Authors>kulich Software</Authors>
     <Copyright>© 2026 kulich Software. GPL-3.0-or-later</Copyright>

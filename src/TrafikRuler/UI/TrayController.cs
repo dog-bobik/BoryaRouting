@@ -42,7 +42,7 @@ internal sealed class TrayController : IDisposable
         _notifyIcon = new NotifyIcon
         {
             Icon = AppIcons.Get(IconState.Idle),
-            Text = "TrafikRuler",
+            Text = "Borya Routing",
             Visible = true,
             ContextMenuStrip = _menu,
         };
@@ -70,7 +70,7 @@ internal sealed class TrayController : IDisposable
             : _engine.Views.Any(v => v.State == RuleState.Active) ? IconState.Active
             : IconState.Idle;
         _notifyIcon.Icon = AppIcons.Get(state);
-        string text = "TrafikRuler: " + _engine.Status;
+        string text = "Borya Routing: " + _engine.Status;
         _notifyIcon.Text = text.Length > 63 ? text[..62] + "…" : text;
     }
 
