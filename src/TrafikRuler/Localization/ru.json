@@ -18,6 +18,8 @@
   "EditGroup": "Редактировать группу правил",
   "GroupNameLabel": "Название группы",
   "GroupProcessList": "Процессы",
+  "GroupNoProcesses": "Процессы ещё не выбраны",
+  "GroupPathEnter": "Имя EXE или путь к нему. Enter — добавить",
   "GroupRequiredFields": "Введите название группы и добавьте хотя бы один процесс.",
   "GroupRuleLabel": "Группа правил",
   "GroupEnabledState": "Включена",

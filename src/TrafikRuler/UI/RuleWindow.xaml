@@ -3,6 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:l="clr-namespace:TrafikRuler.Localization"
+        xmlns:ui="clr-namespace:TrafikRuler.UI"
         Title="{l:Tr RuleNewTitle}"
         Width="600" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
@@ -11,6 +12,7 @@
         UseLayoutRounding="True">
 
     <Window.Resources>
+        <ui:BoolToVisibilityConverter x:Key="GroupEmptyVisibility" />
         <DataTemplate x:Key="GroupProcessOption">
             <Grid ToolTip="{Binding ProgramPath}">
                 <Grid.ColumnDefinitions>
@@ -128,18 +130,28 @@
                 <TextBlock Text="{l:Tr GroupNameLabel}" Style="{StaticResource Text.Section}" Margin="2,18,0,8" />
                 <TextBox x:Name="GroupName" MaxLength="100" />
                 <TextBlock Text="{l:Tr GroupProcessList}" Style="{StaticResource Text.Section}" Margin="2,18,0,8" />
+                <TextBlock Text="{l:Tr GroupNoProcesses}" Margin="2,0,0,8"
+                           Visibility="{Binding HasItems, ElementName=GroupProcesses, Converter={StaticResource GroupEmptyVisibility}, ConverterParameter=invert}"
+                           Style="{StaticResource Text.Caption}" />
                 <ListBox x:Name="GroupProcesses" Style="{StaticResource ListBox.Plain}" ItemContainerStyle="{StaticResource ListItem.Card}"
-                         ItemTemplate="{StaticResource GroupProcessOption}" SelectionMode="Extended" MinHeight="65" MaxHeight="220"
+                         ItemTemplate="{StaticResource GroupProcessOption}" SelectionMode="Extended" MaxHeight="220"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" />
                 <WrapPanel Margin="0,8,0,0">
-                    <Button Content="{l:Tr Running}" Click="OnGroupPickRunning" Margin="0,0,8,0" />
-                    <Button Content="{l:Tr Browse}" Click="OnGroupBrowse" Margin="0,0,8,0" />
+                    <Button Click="OnGroupPickRunning" ToolTip="{l:Tr PickRunningTip}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE7C4;" FontSize="14" />
+                            <TextBlock Text="{l:Tr Running}" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button Click="OnGroupBrowse" ToolTip="{l:Tr BrowseTip}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE838;" FontSize="14" />
+                            <TextBlock Text="{l:Tr Browse}" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Button>
                     <Button Content="{l:Tr Delete}" Click="OnGroupRemove" />
                 </WrapPanel>
-                <DockPanel Margin="0,8,0,0" LastChildFill="True">
-                    <Button DockPanel.Dock="Right" Content="{l:Tr Add}" Click="OnGroupAddPath" Margin="8,0,0,0" />
-                    <TextBox x:Name="GroupPath" Tag="{l:Tr PathPlaceholder}" />
-                </DockPanel>
+                <TextBox x:Name="GroupPath" Margin="0,8,0,0" Tag="{l:Tr GroupPathEnter}" PreviewKeyDown="OnGroupPathKeyDown" />
             </StackPanel>
 
             <!-- Адаптер -->

@@ -104,8 +104,6 @@
 
                         <!-- Переключатель и меню -->
                         <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Style="{StaticResource Btn.Icon}" Content="{Binding ExpandGlyph}" Click="OnExpandGroup" ToolTip="{l:Tr GroupExpandTip}"
-                                    Visibility="{Binding IsGroup, Converter={StaticResource BoolToVis}}" Margin="0,0,10,0" />
                             <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanToggle}"
                                       ToolTip="{l:Tr RuleToggleTip}" />
                             <Button Style="{StaticResource Btn.Icon}" Content="&#xE712;" Margin="10,0,0,0" ToolTip="{l:Tr More}"
@@ -117,6 +115,10 @@
                         Background="{DynamicResource Divider}" Visibility="Collapsed" />
             </StackPanel>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                    <Setter TargetName="Card" Property="Cursor" Value="Hand" />
+                    <Setter TargetName="Card" Property="ToolTip" Value="{l:Tr GroupExpandTip}" />
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsGroupMember}" Value="True">
                     <Setter TargetName="Card" Property="Margin" Value="24,0,0,8" />
                 </DataTrigger>

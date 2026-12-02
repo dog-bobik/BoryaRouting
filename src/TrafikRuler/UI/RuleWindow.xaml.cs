@@ -110,8 +110,10 @@ internal partial class RuleWindow : Window
                 AddMember(path);
     }
 
-    private void OnGroupAddPath(object sender, RoutedEventArgs e)
+    private void OnGroupPathKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
+        if (e.Key != System.Windows.Input.Key.Enter) return;
+        e.Handled = true;
         string path = GroupPath.Text.Trim().Trim('"');
         if (path.Length == 0) return;
         if (path.IndexOfAny(['\\', '/']) >= 0 && !File.Exists(path)

@@ -18,6 +18,8 @@
   "EditGroup": "Edit rule group",
   "GroupNameLabel": "Group name",
   "GroupProcessList": "Processes",
+  "GroupNoProcesses": "No processes selected yet",
+  "GroupPathEnter": "EXE name or path. Press Enter to add",
   "GroupRequiredFields": "Enter a group name and add at least one process.",
   "GroupRuleLabel": "Rule group",
   "GroupEnabledState": "Enabled",

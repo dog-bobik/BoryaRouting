@@ -31,9 +31,7 @@ internal sealed class RuleCardViewModel : ObservableObject
     public RuleGroup? Group { get; private set; }
     public bool IsGroup => Group != null;
     public bool IsGroupMember => Rule.GroupId.HasValue;
-    private bool _expanded;
-    public bool Expanded { get => _expanded; set { if (Set(ref _expanded, value)) OnPropertyChanged(nameof(ExpandGlyph)); } }
-    public string ExpandGlyph => Expanded ? Glyphs.Up : Glyphs.Down;
+    public bool Expanded { get; set; }
     public string FallbackGlyph => IsGroup ? Glyphs.Folder : Glyphs.App;
     internal RuleStats Stats => _view.Stats;
 

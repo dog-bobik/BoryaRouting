@@ -62,16 +62,17 @@ internal partial class MainWindow : Window
 
     private void OnCardMouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
-        if (e.ClickCount == 2 && sender is FrameworkElement { DataContext: RuleCardViewModel { IsGroupMember: false } card })
+        if (sender is not FrameworkElement { DataContext: RuleCardViewModel card }) return;
+        if (card.IsGroup)
+        {
+            if (e.ClickCount == 1) _vm.ToggleGroupExpansion(card);
+            e.Handled = true;
+        }
+        else if (e.ClickCount == 2 && !card.IsGroupMember)
         {
             e.Handled = true;
             _vm.EditRuleCommand.Execute(card);
         }
-    }
-
-    private void OnExpandGroup(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: RuleCardViewModel card }) _vm.ToggleGroupExpansion(card);
     }
 
     private void OnAddRuleOptions(object sender, RoutedEventArgs e)
