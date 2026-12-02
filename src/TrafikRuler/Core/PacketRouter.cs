@@ -97,7 +97,7 @@ internal sealed class PacketRouter : IDisposable
                 targets.Add("ipv6.DstAddr == " + Addr.Format(v6));
         }
 
-        var sb = new StringBuilder("!loopback and (");
+        var sb = new StringBuilder("!loopback");
         // Diagnostic build: leave classic DNS on Happ's interface in the
         // Windows stack while no active or blocking default rule applies.
         if (snapshot.DefaultRule is not { State: RuleState.Active or RuleState.Blocking })
@@ -107,10 +107,10 @@ internal sealed class PacketRouter : IDisposable
                 if (!adapter.IsUsable || !adapter.Name.Equals("happ-tun", StringComparison.OrdinalIgnoreCase))
                     continue;
                 sb.Append(FormattableString.Invariant(
-                    $"ifIdx != {adapter.IfIndex} or not ((outbound and (udp.DstPort == 53 or tcp.DstPort == 53)) or (inbound and (udp.SrcPort == 53 or tcp.SrcPort == 53)))) and ("));
+                    $" and (ifIdx != {adapter.IfIndex} or (outbound and (!udp or udp.DstPort != 53) and (!tcp or tcp.DstPort != 53)) or (inbound and (!udp or udp.SrcPort != 53) and (!tcp or tcp.SrcPort != 53)))"));
             }
         }
-        sb.Append("(outbound and (tcp or udp or (ip and ip.FragOff > 0)))");
+        sb.Append(" and ((outbound and (tcp or udp or (ip and ip.FragOff > 0)))");
         if (targets.Count > 0)
         {
             sb.Append(" or (inbound and (tcp or udp) and (");
