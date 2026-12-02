@@ -294,6 +294,12 @@ public class PacketProcessorTests
         var copy = (byte[])syn.Clone();
         Assert.True(Out(syn, out _, ifIdx: WifiIf));
         Assert.Equal(copy, syn);
+        Assert.Equal(syn.Length, _stats.BytesOut);
+        var reply = Tcp(Server, 443, WifiIp, 50000, TcpFlags.Syn | TcpFlags.Ack);
+        var originalReply = reply.ToArray();
+        Assert.True(In(reply, out _));
+        Assert.Equal(originalReply, reply);
+        Assert.Equal(reply.Length, _stats.BytesIn);
     }
 
     [Fact]

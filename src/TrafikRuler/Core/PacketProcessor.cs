@@ -138,6 +138,9 @@ internal sealed class PacketProcessor
                 return false;
 
             default:
+                if (entry.CountPassTraffic && entry.Rule is { } passRule
+                    && entry.OrigIfIdx == addr.IfIdx && entry.OrigLocal == info.Src)
+                    Interlocked.Add(ref passRule.Stats.BytesOut, info.Length);
                 return true;
         }
     }
@@ -147,10 +150,13 @@ internal sealed class PacketProcessor
         var key = new FlowKey(info.Protocol, info.SrcPort, info.Dst, info.DstPort);
         bool isV6 = info.IsV6;
 
-        FlowEntry Pass(long recheckAt = 0, ActiveRule? rule = null, string? reason = null) => Table.Put(new FlowEntry
+        var source = info.Src;
+        var interfaceIndex = addr.IfIdx;
+        FlowEntry Pass(long recheckAt = 0, ActiveRule? rule = null, string? reason = null, bool countTraffic = false) => Table.Put(new FlowEntry
         {
             Key = key, Action = FlowAction.Pass, Generation = snap.Generation, Rule = rule,
             IsV6 = isV6, LastSeen = now, RecheckAt = recheckAt, DiagnosticReason = reason,
+            CountPassTraffic = countTraffic, OrigLocal = source, OrigIfIdx = interfaceIndex,
         });
 
         FlowEntry Block(ActiveRule rule, string reason) => Table.Put(new FlowEntry
@@ -210,7 +216,7 @@ internal sealed class PacketProcessor
         if (HappIntegration.IsTunnelLoop(imagePath, target))
             return Block(rule, "happ_tunnel_loop");
         if (addr.IfIdx == target.IfIndex)
-            return Pass(rule: rule); // и так идёт через нужный адаптер
+            return Pass(rule: rule, countTraffic: true);
 
         if (snap.ExcludeLocalNetworks && snap.AdaptersByIfIndex.TryGetValue(addr.IfIdx, out var origAdapter)
             && origAdapter.IsLocalDestination(info.Dst))
@@ -280,6 +286,12 @@ internal sealed class PacketProcessor
             entry = Table.FindUdpEndpoint(info.DstPort, info.Dst);
         if (entry == null)
         {
+            if (e is { CountPassTraffic: true, Rule: { } passRule }
+                && e.Generation == Snapshot.Generation && e.OrigIfIdx == addr.IfIdx && e.OrigLocal == info.Dst)
+            {
+                Volatile.Write(ref e.LastSeen, Environment.TickCount64);
+                Interlocked.Add(ref passRule.Stats.BytesIn, info.Length);
+            }
             if (RoutingDiagnostics.Enabled)
                 RoutingDiagnostics.Once($"miss:{info.Protocol}:{info.SrcPort}:{info.DstPort}:{info.Dst}", $"INBOUND_UNMATCHED proto={info.Protocol} remote={Addr.Format(info.Src)}:{info.SrcPort} local={Addr.Format(info.Dst)}:{info.DstPort} if={addr.IfIdx}");
             return true;

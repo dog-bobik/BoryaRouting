@@ -24,6 +24,7 @@ internal sealed class FlowEntry
     public int Generation;
     public ActiveRule? Rule;
     public string? DiagnosticReason;
+    public bool CountPassTraffic { get; init; }
     public bool IsV6 { get; init; }
 
     // Только для Nat
