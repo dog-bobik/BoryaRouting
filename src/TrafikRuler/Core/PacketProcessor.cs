@@ -99,6 +99,8 @@ internal sealed class PacketProcessor
         if (entry != null && entry.Generation != snap.Generation && entry.Action == FlowAction.Nat
             && !TryRevalidate(entry, snap))
         {
+            if (RoutingDiagnostics.Enabled)
+                RoutingDiagnostics.Write($"FLOW_INVALIDATED gen={snap.Generation} proto={info.Protocol} localPort={info.SrcPort} remote={Addr.Format(info.Dst)}:{info.DstPort} oldTargetIf={entry.TargetIfIdx}");
             // Правило выключили или сменили адаптер, а соединение уже переведено на другой адрес.
             // Сбрасываем его с обеих сторон, приложение переподключится уже по новым правилам.
             if (info.IsTcp && Table.Remove(entry))
@@ -111,7 +113,13 @@ internal sealed class PacketProcessor
         }
 
         if (entry == null || entry.Generation != snap.Generation || (entry.RecheckAt != 0 && now >= entry.RecheckAt))
+        {
             entry = Decide(info, addr, snap, now);
+            if (RoutingDiagnostics.Enabled)
+            {
+                RoutingDiagnostics.Write($"DECIDE gen={snap.Generation} proto={info.Protocol} local={Addr.Format(info.Src)}:{info.SrcPort} remote={Addr.Format(info.Dst)}:{info.DstPort} if={addr.IfIdx} action={entry.Action} reason={entry.DiagnosticReason ?? "normal"} rule={(entry.Rule?.Rule.IsDefault == true ? "default" : entry.Rule?.Rule.DisplayName ?? "none")} target={entry.Rule?.Target?.Name ?? "none"} nat={(entry.Action == FlowAction.Nat ? Addr.Format(entry.NatLocal) : "none")} targetIf={entry.TargetIfIdx} recheck={entry.RecheckAt != 0}");
+            }
+        }
 
         Volatile.Write(ref entry.LastSeen, now);
         if (info.IsFragment && (entry.Action == FlowAction.Nat || snap.DefaultRule != null))
@@ -145,10 +153,10 @@ internal sealed class PacketProcessor
             IsV6 = isV6, LastSeen = now, RecheckAt = recheckAt,
         });
 
-        FlowEntry Block(ActiveRule rule) => Table.Put(new FlowEntry
+        FlowEntry Block(ActiveRule rule, string reason) => Table.Put(new FlowEntry
         {
             Key = key, Action = FlowAction.Block, Generation = snap.Generation, Rule = rule,
-            IsV6 = isV6, LastSeen = now,
+            IsV6 = isV6, LastSeen = now, DiagnosticReason = reason,
         });
 
         if (IsSpecialDestination(info.Dst))
@@ -156,13 +164,15 @@ internal sealed class PacketProcessor
 
         uint? pid = _resolver.ResolvePid(info.Protocol, info.SrcPort);
         string? imagePath = pid.HasValue ? _resolver.GetImagePath(pid.Value) : null;
+        if (RoutingDiagnostics.Enabled)
+            RoutingDiagnostics.Write($"OWNER gen={snap.Generation} proto={info.Protocol} localPort={info.SrcPort} remote={Addr.Format(info.Dst)}:{info.DstPort} pid={pid?.ToString() ?? "unknown"} exe={System.IO.Path.GetFileName(imagePath) ?? "unknown"}");
         if (string.IsNullOrEmpty(imagePath))
         {
             if (snap.DefaultRule is { State: RuleState.Active or RuleState.Blocking })
                 return Table.Put(new FlowEntry
                 {
                     Key = key, Action = FlowAction.Block, Generation = snap.Generation,
-                    IsV6 = isV6, LastSeen = now, RecheckAt = now + 100,
+                    IsV6 = isV6, LastSeen = now, RecheckAt = now + 100, DiagnosticReason = "unknown_owner",
                 });
             if (pid.HasValue)
                 return Pass();
@@ -178,7 +188,7 @@ internal sealed class PacketProcessor
         switch (rule.State)
         {
             case RuleState.Blocking:
-                return Block(rule);
+                return Block(rule, "adapter_unavailable");
             case RuleState.Active when rule.Target != null:
                 break;
             default:
@@ -190,7 +200,7 @@ internal sealed class PacketProcessor
         // Only recognize Happ's installed core path; do not treat unrelated xray.exe
         // instances or arbitrary VPN adapters as Happ.
         if (HappIntegration.IsTunnelLoop(imagePath, target))
-            return Block(rule);
+            return Block(rule, "happ_tunnel_loop");
         if (addr.IfIdx == target.IfIndex)
             return Pass(rule: rule); // и так идёт через нужный адаптер
 
@@ -202,14 +212,14 @@ internal sealed class PacketProcessor
         if (natLocal == null)
         {
             // У целевого адаптера нет IPv6: блокируем IPv6, приложение быстро перейдёт на IPv4.
-            return Block(rule);
+            return Block(rule, "target_address_missing");
         }
 
         if (info.IsTcp && !info.IsSynOnly)
         {
             // Соединение открыто до включения правила: перенести его нельзя, сбрасываем.
             Interlocked.Increment(ref rule.Stats.ConnectionsReset);
-            return Block(rule);
+            return Block(rule, "existing_tcp_flow");
         }
 
         return Table.Put(new FlowEntry
@@ -261,7 +271,14 @@ internal sealed class PacketProcessor
         else if (info.IsUdp)
             entry = Table.FindUdpEndpoint(info.DstPort, info.Dst);
         if (entry == null)
+        {
+            if (RoutingDiagnostics.Enabled)
+                RoutingDiagnostics.Once($"miss:{info.Protocol}:{info.SrcPort}:{info.DstPort}:{info.Dst}", $"INBOUND_UNMATCHED proto={info.Protocol} remote={Addr.Format(info.Src)}:{info.SrcPort} local={Addr.Format(info.Dst)}:{info.DstPort} if={addr.IfIdx}");
             return true;
+        }
+
+        if (RoutingDiagnostics.Enabled)
+            RoutingDiagnostics.Once($"match:{info.Protocol}:{info.Src}:{info.SrcPort}:{info.DstPort}:{info.Dst}", $"INBOUND_NAT proto={info.Protocol} remote={Addr.Format(info.Src)}:{info.SrcPort} local={Addr.Format(info.Dst)}:{info.DstPort} restore={Addr.Format(entry.OrigLocal)} if={addr.IfIdx} restoreIf={entry.OrigIfIdx}");
 
         if (info.IsSyn && entry.Rule != null)
             Packet.ClampMss(span, info, info.IsV6 ? entry.Rule.MssV6 : entry.Rule.MssV4);

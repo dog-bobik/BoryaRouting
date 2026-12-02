@@ -41,6 +41,8 @@ internal sealed class PacketRouter : IDisposable
         {
             var invalid = _processor.ApplySnapshot(snapshot);
             string? filter = BuildFilter(snapshot);
+            if (RoutingDiagnostics.Enabled)
+                RoutingDiagnostics.Write($"FILTER gen={snapshot.Generation} value={filter ?? "none"} invalidated={invalid.Count}");
             if (filter == _handle?.Filter)
                 return invalid;
 
@@ -122,6 +124,7 @@ internal sealed class PacketRouter : IDisposable
             }
             catch (Exception ex)
             {
+                RoutingDiagnostics.Write($"RECV_ERROR {ex.GetType().Name}: {ex.Message}");
                 Log?.Invoke(Loc.T("LogRecvError", ex.Message));
                 return;
             }
@@ -137,12 +140,13 @@ internal sealed class PacketRouter : IDisposable
             }
             catch (Exception ex)
             {
+                RoutingDiagnostics.Write($"PROCESS_ERROR {ex.GetType().Name}: {ex.Message}");
                 // Ошибка в обработке не должна ломать сеть: отправляем пакет как есть.
                 Log?.Invoke(Loc.T("LogProcessError", ex.Message));
                 send = true;
             }
-            if (send)
-                handle.Send(buffer, len, addr);
+            if (send && !handle.Send(buffer, len, addr))
+                RoutingDiagnostics.Write($"SEND_FAILED if={addr.IfIdx} outbound={addr.Outbound} length={len} win32={System.Runtime.InteropServices.Marshal.GetLastWin32Error()}");
         }
     }
 

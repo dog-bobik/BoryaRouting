@@ -143,6 +143,14 @@ internal sealed class RuleEngine : IDisposable
 
         var previous = _snapshot;
         var snapshot = new RoutingSnapshot(active, byIndex, Settings.ExcludeLocalNetworks, ++_generation);
+        if (RoutingDiagnostics.Enabled)
+        {
+            RoutingDiagnostics.Write($"SNAPSHOT gen={snapshot.Generation} paused={Settings.Paused} excludeLan={Settings.ExcludeLocalNetworks} resetConnections={Settings.ResetExistingConnections}");
+            foreach (var a in adapters)
+                RoutingDiagnostics.Write($"ADAPTER name={a.Name} if={a.IfIndex} up={a.IsUp} ipv4={(a.IPv4 is { } ip ? Addr.Format(ip) : "none")} kind={a.Kind}");
+            foreach (var r in active)
+                RoutingDiagnostics.Write($"RULE name={r.Rule.DisplayName} default={r.Rule.IsDefault} state={r.State} target={r.Target?.Name ?? "missing"} kill={r.Rule.KillSwitch}");
+        }
 
         if (snapshot.NeedsInterception && !_resolverStarted)
         {

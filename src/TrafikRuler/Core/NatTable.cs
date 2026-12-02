@@ -23,6 +23,7 @@ internal sealed class FlowEntry
     public required FlowAction Action { get; init; }
     public int Generation;
     public ActiveRule? Rule;
+    public string? DiagnosticReason;
     public bool IsV6 { get; init; }
 
     // Только для Nat

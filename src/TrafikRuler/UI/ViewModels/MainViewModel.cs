@@ -96,6 +96,26 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public string LogText { get => _logText; private set => Set(ref _logText, value); }
     public bool IsLogOpen { get => _isLogOpen; set => Set(ref _isLogOpen, value); }
 
+    public bool DiagnosticsEnabled
+    {
+        get => RoutingDiagnostics.Enabled;
+        set
+        {
+            if (value == RoutingDiagnostics.Enabled) return;
+            try
+            {
+                if (value) RoutingDiagnostics.Start();
+                else RoutingDiagnostics.Stop();
+                if (value) _engine.RequestRebuild();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Logger.Write(Loc.T("DiagnosticsError", ex.Message));
+            }
+            OnPropertyChanged();
+        }
+    }
+
     public bool ExcludeLocalNetworks
     {
         get => _engine.Settings.ExcludeLocalNetworks;
@@ -412,6 +432,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        RoutingDiagnostics.Stop();
         _timer.Stop();
         Logger.Written -= OnLogWritten;
         _engine.Changed -= OnEngineChanged;

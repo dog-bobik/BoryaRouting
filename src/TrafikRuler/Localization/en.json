@@ -1,6 +1,9 @@
 {
   "SystemProxyConflict": "A Windows system proxy is enabled. Apps using it may bypass per-app adapter rules. Disable the system proxy before testing VPN routing.",
   "SystemProxyStatus": "System proxy enabled",
+  "DiagnosticsTitle": "Routing diagnostics",
+  "DiagnosticsDesc": "Records connection addresses, ports and process names locally. Disable to finish the report.",
+  "DiagnosticsError": "Could not change diagnostics: {0}",
   "DefaultRuleName": "System traffic",
   "DefaultRuleIntro": "Applies to apps without an enabled individual rule.",
   "DefaultAdapterNotSet": "Choose an adapter via Edit",
