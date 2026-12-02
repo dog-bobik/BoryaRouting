@@ -71,6 +71,7 @@
 
     <!-- Кнопки -->
     <Style TargetType="Button">
+        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}" />
         <Setter Property="Background" Value="{DynamicResource Control.Bg}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
@@ -176,6 +177,7 @@
 
     <!-- Кнопка-переключатель для всплывающих панелей (настройки) -->
     <Style x:Key="ToggleBtn.Subtle" TargetType="ToggleButton">
+        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
@@ -203,6 +205,7 @@
 
     <!-- Сегментированный выбор (RadioButton): выбранный сегмент приподнят, как в настройках Windows 11 -->
     <Style x:Key="Segment" TargetType="RadioButton">
+        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
         <Setter Property="FontSize" Value="13" />
@@ -232,6 +235,7 @@
 
     <!-- ToggleSwitch: CheckBox в виде переключателя Windows 11 -->
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+        <Setter Property="IsTabStop" Value="False" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}" />
         <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
         <Setter Property="Cursor" Value="Hand" />

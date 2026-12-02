@@ -123,7 +123,6 @@
                     <Setter TargetName="Card" Property="Margin" Value="24,0,0,8" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Rule.IsDefault}" Value="True">
-                    <Setter TargetName="Card" Property="Margin" Value="0,12,0,8" />
                     <Setter TargetName="SystemRuleDivider" Property="Visibility" Value="Visible" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding HasIcon}" Value="False">
