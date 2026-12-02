@@ -32,6 +32,7 @@ internal sealed class FlowEntry
     public UInt128 OrigLocal { get; init; }
     public uint OrigIfIdx { get; init; }
     public uint OrigSubIfIdx { get; init; }
+    public bool UseDoh { get; init; }
     public UInt128 NatLocal { get; init; }
     public uint TargetIfIdx { get; init; }
 
@@ -96,7 +97,7 @@ internal sealed class NatTable
         {
             if (entry.Rule != null && Interlocked.Exchange(ref entry.Counted, 1) == 0)
                 Interlocked.Increment(ref entry.Rule.Stats.ActiveFlows);
-            if (entry.Key.Protocol == Packet.ProtoUdp)
+            if (!entry.UseDoh && entry.Key.Protocol == Packet.ProtoUdp)
                 _udpEndpoints[(entry.Key.LocalPort, entry.NatLocal)] = entry;
         }
         return entry;
@@ -116,7 +117,7 @@ internal sealed class NatTable
             return;
         if (entry.Rule != null && Interlocked.Exchange(ref entry.Counted, 0) == 1)
             Interlocked.Decrement(ref entry.Rule.Stats.ActiveFlows);
-        if (entry.Key.Protocol == Packet.ProtoUdp)
+        if (!entry.UseDoh && entry.Key.Protocol == Packet.ProtoUdp)
             _udpEndpoints.TryRemove(new KeyValuePair<(ushort, UInt128), FlowEntry>((entry.Key.LocalPort, entry.NatLocal), entry));
     }
 

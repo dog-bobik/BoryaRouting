@@ -1,3 +1,9 @@
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Net.Sockets;
 using TrafikRuler.Native;
 
 namespace TrafikRuler.Core;
@@ -17,6 +23,9 @@ internal sealed class PacketProcessor
 {
     private readonly IProcessResolver _resolver;
     private RoutingSnapshot _snapshot = RoutingSnapshot.Empty;
+
+    private readonly SemaphoreSlim _dnsSlots = new(32);
+    private readonly ConcurrentDictionary<(UInt128 Local, ushort Port, UInt128 Remote), byte> _dohSockets = new();
 
     public NatTable Table { get; } = new();
 
@@ -68,6 +77,10 @@ internal sealed class PacketProcessor
     {
         var span = buffer.AsSpan(0, length);
         if (!Packet.TryParse(span, out var info))
+            return true;
+        if (info.IsTcp && !info.IsV6 && (addr.Outbound
+            ? info.DstPort == 443 && _dohSockets.ContainsKey((info.Src, info.SrcPort, info.Dst))
+            : info.SrcPort == 443 && _dohSockets.ContainsKey((info.Dst, info.DstPort, info.Src))))
             return true;
         return addr.Outbound
             ? ProcessOutbound(span, ref info, ref addr, injector, scratch)
@@ -127,6 +140,14 @@ internal sealed class PacketProcessor
         switch (entry.Action)
         {
             case FlowAction.Nat:
+                if (entry.UseDoh)
+                {
+                    if (_dnsSlots.Wait(0))
+                        _ = RelayDohAsync(span[..info.Length].ToArray(), info.TransportOffset, addr, entry, injector);
+                    else
+                        RoutingDiagnostics.Once("dns-busy", "DNS_DOH_BUSY");
+                    return false;
+                }
                 ApplyNatOutbound(span, ref info, ref addr, entry);
                 return true;
 
@@ -236,6 +257,16 @@ internal sealed class PacketProcessor
             return Block(rule, "existing_tcp_flow");
         }
 
+        bool useDoh = false;
+        if (rule.Rule.IsDefault && info.IsUdp && !info.IsV6 && !info.IsFragment && info.DstPort == 53
+            && target.Kind is AdapterKind.Ethernet or AdapterKind.WiFi
+            && snap.AdaptersByIfIndex.TryGetValue(addr.IfIdx, out var sourceAdapter)
+            && sourceAdapter.Name.Equals("happ-tun", StringComparison.OrdinalIgnoreCase))
+        {
+            useDoh = true;
+            RoutingDiagnostics.Write($"DNS_DOH_REDIRECT original={Addr.Format(info.Dst)} targetIf={target.IfIndex}");
+        }
+
         return Table.Put(new FlowEntry
         {
             Key = key,
@@ -248,9 +279,99 @@ internal sealed class PacketProcessor
             OrigIfIdx = addr.IfIdx,
             OrigSubIfIdx = addr.SubIfIdx,
             NatLocal = natLocal.Value,
+            UseDoh = useDoh,
             TargetIfIdx = target.IfIndex,
             LastSeen = now,
         });
+    }
+
+    private async Task RelayDohAsync(byte[] query, int udpOffset, WinDivertAddress address,
+        FlowEntry entry, IPacketInjector injector)
+    {
+        var endpoint = IPAddress.Parse("1.1.1.1");
+        (UInt128 Local, ushort Port, UInt128 Remote)? socketKey = null;
+        try
+        {
+            if (!IsCurrentDnsFlow(entry) || query.Length < udpOffset + 20)
+                return;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+            using var handler = new SocketsHttpHandler
+            {
+                UseProxy = false,
+                AllowAutoRedirect = false,
+                ConnectCallback = async (_, cancellation) =>
+                {
+                    var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+                    try
+                    {
+                        const int IpUnicastIf = 31;
+                        socket.SetSocketOption(SocketOptionLevel.IP, (SocketOptionName)IpUnicastIf,
+                            IPAddress.HostToNetworkOrder((int)entry.TargetIfIdx));
+                        socket.Bind(new IPEndPoint(Addr.ToIPAddress(entry.NatLocal), 0));
+                        socketKey = (entry.NatLocal, (ushort)((IPEndPoint)socket.LocalEndPoint!).Port,
+                            Addr.FromIPAddress(endpoint));
+                        _dohSockets.TryAdd(socketKey.Value, 0);
+                        await socket.ConnectAsync(new IPEndPoint(endpoint, 443), cancellation).ConfigureAwait(false);
+                        return new NetworkStream(socket, ownsSocket: true);
+                    }
+                    catch
+                    {
+                        socket.Dispose();
+                        throw;
+                    }
+                },
+            };
+            using var client = new HttpClient(handler) { MaxResponseContentBufferSize = 4096 };
+            using var content = new ByteArrayContent(query, udpOffset + 8, query.Length - udpOffset - 8);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/dns-message");
+            RoutingDiagnostics.Write($"DNS_DOH_START targetIf={entry.TargetIfIdx} server=1.1.1.1");
+            using var response = await client.PostAsync("https://cloudflare-dns.com/dns-query", content,
+                timeout.Token).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+            if (response.Content.Headers.ContentType?.MediaType != "application/dns-message")
+                return;
+            byte[] answer = await response.Content.ReadAsByteArrayAsync(timeout.Token).ConfigureAwait(false);
+            if (answer.Length < 12 || answer[0] != query[udpOffset + 8] || answer[1] != query[udpOffset + 9]
+                || (answer[2] & 0x80) == 0 || !IsCurrentDnsFlow(entry))
+                return;
+            InjectDnsAnswer(query, udpOffset, answer, answer.Length, address, injector);
+            RoutingDiagnostics.Write($"DNS_DOH_REPLY targetIf={entry.TargetIfIdx}");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or SocketException or OperationCanceledException)
+        {
+            RoutingDiagnostics.Write($"DNS_DOH_ERROR targetIf={entry.TargetIfIdx} {ex.Message}");
+        }
+        finally
+        {
+            if (socketKey is { } key)
+                _dohSockets.TryRemove(key, out _);
+            _dnsSlots.Release();
+        }
+    }
+
+    private bool IsCurrentDnsFlow(FlowEntry entry) =>
+        Table.TryGet(entry.Key, out var current) && ReferenceEquals(current, entry)
+        && Snapshot.Generation == entry.Generation;
+
+    private static void InjectDnsAnswer(byte[] query, int udpOffset, byte[] answer, int length,
+        WinDivertAddress address, IPacketInjector injector)
+    {
+        byte[] response = new byte[udpOffset + 8 + length];
+        query.AsSpan(0, udpOffset + 8).CopyTo(response);
+        answer.AsSpan(0, length).CopyTo(response.AsSpan(udpOffset + 8));
+        query.AsSpan(16, 4).CopyTo(response.AsSpan(12));
+        query.AsSpan(12, 4).CopyTo(response.AsSpan(16));
+        query.AsSpan(udpOffset + 2, 2).CopyTo(response.AsSpan(udpOffset));
+        query.AsSpan(udpOffset, 2).CopyTo(response.AsSpan(udpOffset + 2));
+        BinaryPrimitives.WriteUInt16BigEndian(response.AsSpan(2), (ushort)response.Length);
+        BinaryPrimitives.WriteUInt16BigEndian(response.AsSpan(udpOffset + 4), (ushort)(8 + length));
+        if (!Packet.TryParse(response, out var info))
+            return;
+        Packet.RecalcChecksums(response, info);
+        address.Outbound = false;
+        address.IPChecksum = true;
+        address.UDPChecksum = true;
+        injector.Inject(response, response.Length, address);
     }
 
     private static void ApplyNatOutbound(Span<byte> span, ref PacketInfo info, ref WinDivertAddress addr, FlowEntry entry)
@@ -280,9 +401,10 @@ internal sealed class PacketProcessor
 
         var key = new FlowKey(info.Protocol, info.DstPort, info.Src, info.SrcPort);
         FlowEntry? entry = null;
-        if (Table.TryGet(key, out var e) && e.Action == FlowAction.Nat && e.NatLocal == info.Dst)
+        Table.TryGet(key, out var e);
+        if (entry == null && e is { Action: FlowAction.Nat, UseDoh: false } && e.NatLocal == info.Dst)
             entry = e;
-        else if (info.IsUdp)
+        if (entry == null && info.IsUdp)
             entry = Table.FindUdpEndpoint(info.DstPort, info.Dst);
         if (entry == null)
         {
