@@ -26,6 +26,8 @@ internal sealed class ProcessResolver : IProcessResolver, IDisposable
     private readonly object _snapshotLock = new();
     private long _lastSnapshotTick;
     private long _lastTcpFlowSnapshotTick;
+    private long _lastUdpOwnerSnapshotTick;
+    private UdpEndpointInfo[] _udpOwners = [];
     private readonly Dictionary<TcpOwnerKey, uint> _tcpFlowOwners = new();
     private WinDivertHandle? _socketHandle;
     private Thread? _thread;
@@ -126,6 +128,23 @@ internal sealed class ProcessResolver : IProcessResolver, IDisposable
     {
         int key = Key(protocol, localPort);
         _portOwners.TryGetValue(key, out uint pid);
+        if (protocol == Packet.ProtoUdp && pid is 0 or 4)
+        {
+            lock (_snapshotLock)
+            {
+                long now = Environment.TickCount64;
+                if (now - _lastUdpOwnerSnapshotTick >= 50)
+                {
+                    _lastUdpOwnerSnapshotTick = now;
+                    var endpoints = IpHelper.GetUdpEndpoints(false);
+                    endpoints.AddRange(IpHelper.GetUdpEndpoints(true));
+                    _udpOwners = endpoints.ToArray();
+                }
+                var owner = FindUdpOwner(_udpOwners, localAddress, localPort);
+                if (owner.HasValue)
+                    return owner;
+            }
+        }
         if (protocol == Packet.ProtoTcp && pid is 0 or 4)
         {
             lock (_snapshotLock)
@@ -165,6 +184,23 @@ internal sealed class ProcessResolver : IProcessResolver, IDisposable
             RefreshFromTables(protocol);
         }
         return _portOwners.TryGetValue(key, out pid) ? pid : null;
+    }
+
+    internal static uint? FindUdpOwner(IEnumerable<UdpEndpointInfo> endpoints, UInt128 localAddress, ushort localPort)
+    {
+        var address = Addr.ToIPAddress(localAddress);
+        var wildcard = Addr.IsV4(localAddress) ? System.Net.IPAddress.Any : System.Net.IPAddress.IPv6Any;
+        uint? owner = null;
+        foreach (var endpoint in endpoints)
+        {
+            if (endpoint.LocalPort != localPort || endpoint.Pid <= 4
+                || (!endpoint.LocalAddress.Equals(address) && !endpoint.LocalAddress.Equals(wildcard)))
+                continue;
+            if (owner.HasValue && owner.Value != endpoint.Pid)
+                return null;
+            owner = endpoint.Pid;
+        }
+        return owner;
     }
 
     private void RefreshFromTables(byte protocol)

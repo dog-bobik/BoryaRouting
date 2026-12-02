@@ -7,6 +7,17 @@ namespace TrafikRuler.Tests;
 public class ProcessResolverTests
 {
     [Fact]
+    public void UdpOwnerRecoversFromSystemPidWithoutGuessingBetweenProcesses()
+    {
+        var local = IPAddress.Parse("192.0.2.10");
+        var address = Addr.FromIPAddress(local);
+        UdpEndpointInfo[] endpoints = [new(local, 49323, 4), new(IPAddress.Any, 49323, 27052)];
+        Assert.Equal(27052u, ProcessResolver.FindUdpOwner(endpoints, address, 49323));
+        Assert.Null(ProcessResolver.FindUdpOwner([.. endpoints, new(local, 49323, 1234)], address, 49323));
+        Assert.Null(ProcessResolver.FindUdpOwner(endpoints, address, 49324));
+    }
+
+    [Fact]
     public void TcpOwnerUsesFullTupleAndIgnoresSystemTimeWaitEntries()
     {
         var local = IPAddress.Parse("172.18.0.1");
