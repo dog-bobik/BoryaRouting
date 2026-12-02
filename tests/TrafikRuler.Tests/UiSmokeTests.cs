@@ -116,7 +116,7 @@ public class UiSmokeTests
 
     private static MainViewModel DemoViewModel(RuleEngine engine)
     {
-        var vm = new MainViewModel(engine);
+        var vm = new MainViewModel(engine, () => false);
         var views = new List<RuleView>
         {
             FakeView(@"C:\Program Files\Google\Chrome\Application\chrome.exe", "Ethernet", RuleState.Active),
@@ -136,6 +136,20 @@ public class UiSmokeTests
         }
         vm.Rules[0].Processes = 25;
         return vm;
+    }
+
+    [Fact]
+    public void EnabledSystemProxyIsReportedWhileRulesAreActive()
+    {
+        WithLook(false, "en", () =>
+        {
+            using var engine = new RuleEngine(new AppSettings());
+            using var vm = new MainViewModel(engine, () => true);
+            vm.Sync([FakeView("app.exe", "Ethernet", RuleState.Active)], FakeAdapters(), "running", false);
+            Assert.True(vm.HasError);
+            Assert.Equal("Warn", vm.StatusKind);
+            Assert.Contains("proxy", vm.ErrorText, StringComparison.OrdinalIgnoreCase);
+        });
     }
 
     [Theory]

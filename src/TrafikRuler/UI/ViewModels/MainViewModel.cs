@@ -15,6 +15,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     private const int MaxLogLines = 300;
 
     private readonly RuleEngine _engine;
+    private readonly Func<bool> _systemProxyEnabled;
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _timer;
     private readonly Queue<string> _log = new();
@@ -42,9 +43,10 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
     public ICommand OpenFolderCommand { get; }
     public ICommand ToggleLogCommand { get; }
 
-    public MainViewModel(RuleEngine engine)
+    public MainViewModel(RuleEngine engine, Func<bool>? systemProxyEnabled = null)
     {
         _engine = engine;
+        _systemProxyEnabled = systemProxyEnabled ?? HappIntegration.HasEnabledSystemProxy;
         _dispatcher = Dispatcher.CurrentDispatcher;
 
         AddRuleCommand = new RelayCommand(AddRule);
@@ -234,7 +236,7 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
             Adapters.Remove(gone);
 
         bool proxyConflict = !paused && views.Any(v => v.State == RuleState.Active)
-            && HappIntegration.HasEnabledSystemProxy();
+            && _systemProxyEnabled();
         HasError = hasError || proxyConflict;
         ErrorText = hasError ? status : proxyConflict ? Loc.T("SystemProxyConflict") : "";
         int active = views.Count(v => v.State == RuleState.Active);
