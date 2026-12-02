@@ -17,16 +17,37 @@ public class PacketProcessorTests
     private sealed class FakeResolver : IProcessResolver
     {
         public Dictionary<(byte, ushort), uint> Ports { get; } = new();
+        public Dictionary<uint, string> Images { get; } = new();
 
         public uint? ResolvePid(byte protocol, ushort localPort) =>
             Ports.TryGetValue((protocol, localPort), out uint pid) ? pid : null;
 
-        public string? GetImagePath(uint pid) => pid switch
+        public string? GetImagePath(uint pid) => Images.TryGetValue(pid, out var image) ? image : pid switch
         {
             AppPid => @"C:\Games\app.exe",
             OtherPid => @"C:\Windows\other.exe",
             _ => null,
         };
+    }
+
+    [Fact]
+    public void HappCoreIsBlockedWhenDefaultRuleTargetsItsOwnTun()
+    {
+        _resolver.Images[AppPid] = @"C:\Program Files\FlyFrogLLC\Happ\core\xray.exe";
+        var tun = new AdapterInfo
+        {
+            Id = "happ", Name = "happ-tun", Description = "sing-tun Tunnel",
+            Kind = AdapterKind.Vpn, IsUp = true, IfIndex = 42, IPv4 = A("172.18.0.1")
+        };
+        var rule = new ActiveRule
+        {
+            Rule = new Rule { IsDefault = true }, State = RuleState.Active,
+            Target = tun, Stats = new RuleStats()
+        };
+        _processor.ApplySnapshot(new RoutingSnapshot([rule],
+            new Dictionary<uint, AdapterInfo> { [tun.IfIndex] = tun }, true, ++_generation));
+
+        Assert.False(Out(Tcp(EthIp, 50000, Server, 443, TcpFlags.Syn), out _));
     }
 
     private sealed class FakeInjector : IPacketInjector

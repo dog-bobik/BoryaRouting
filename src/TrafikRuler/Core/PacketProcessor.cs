@@ -186,6 +186,11 @@ internal sealed class PacketProcessor
         }
 
         var target = rule.Target!;
+        // A VPN engine routed back into its own TUN can create a recursive tunnel.
+        // Only recognize Happ's installed core path; do not treat unrelated xray.exe
+        // instances or arbitrary VPN adapters as Happ.
+        if (HappIntegration.IsTunnelLoop(imagePath, target))
+            return Block(rule);
         if (addr.IfIdx == target.IfIndex)
             return Pass(rule: rule); // и так идёт через нужный адаптер
 

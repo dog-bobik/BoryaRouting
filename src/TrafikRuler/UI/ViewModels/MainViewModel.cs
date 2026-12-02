@@ -233,8 +233,10 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         foreach (var gone in chips.Values)
             Adapters.Remove(gone);
 
-        HasError = hasError;
-        ErrorText = hasError ? status : "";
+        bool proxyConflict = !paused && views.Any(v => v.State == RuleState.Active)
+            && HappIntegration.HasEnabledSystemProxy();
+        HasError = hasError || proxyConflict;
+        ErrorText = hasError ? status : proxyConflict ? Loc.T("SystemProxyConflict") : "";
         int active = views.Count(v => v.State == RuleState.Active);
         if (hasError)
         {
@@ -245,6 +247,11 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         {
             StatusKind = "Off";
             StatusText = Loc.T("StatusPausedLong");
+        }
+        else if (proxyConflict)
+        {
+            StatusKind = "Warn";
+            StatusText = Loc.T("SystemProxyStatus");
         }
         else if (active > 0)
         {
@@ -276,6 +283,8 @@ internal sealed class MainViewModel : ObservableObject, IDisposable
         SampleAdapters();
         if (_tick % 3 == 1)
             CountProcesses();
+        if (_tick % 5 == 0)
+            SyncFromEngine();
         if (_tick % 60 == 0)
             Task.Run(_engine.PruneCaches);
     }

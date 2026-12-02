@@ -1,5 +1,8 @@
 # Architecture
 
+> Happ split routing is not yet implemented or validated on this branch. See
+> [Happ routing: work in progress](happ-routing-wip.md) for limitations.
+
 This page is for contributors. For what TrafikRuler does from a user's point of view, see the [README](../README.md).
 
 ## Big picture
@@ -49,7 +52,7 @@ flowchart LR
 1. **`PacketRouter`** opens one WinDivert handle on the network layer while at least one rule is *Active* or *Blocking*. The filter captures all outbound TCP/UDP (plus non-first IPv4 fragments) and inbound packets addressed to target adapters. With no active rules the handle is closed and nothing is intercepted.
 2. Worker threads (`ProcessorCount / 2`, clamped to 2–4) call **`PacketProcessor.Process`** for every packet and re-inject it unless it returns `false`.
 3. **Outbound:** the flow key `(protocol, local port, remote address, remote port)` is looked up in **`NatTable`**. A cached decision (`Pass` / `Nat` / `Block`) is applied directly — this is the fast path for unrelated traffic. On a miss, `Decide` resolves the owning process (`ProcessResolver`), matches it against the current `RoutingSnapshot` and records the decision.
-4. **`Nat`:** the source address is rewritten to the target adapter's address with a full checksum recompute (outbound packets may carry offloaded, incomplete checksums), MSS is clamped on SYN, and `IfIdx` is set to the target adapter.
+4. **`Nat`:** the source address is rewritten to the target adapter's address with a full checksum recompute (outbound packets may carry offloaded, incomplete checksums), and MSS is clamped on SYN. The code also sets `IfIdx`, but WinDivert ignores that field for outbound injection; it does not guarantee selection of the target adapter.
 5. **Inbound:** replies to the target address are matched back to their flow; the destination is restored with an incremental checksum update (RFC 1624) so corrupted packets stay detectably corrupted.
 6. **`Block`:** TCP gets an RST injected towards the local app (and towards the server for established flows); UDP is dropped.
 
